@@ -57,7 +57,7 @@ window.COPA = {
     ["07/11","MEX","ESP",2,2,"Danilo 1, Jhon 1","Giboia 1, Wellington 1"],
     ["14/11","FRA","JAM",1,1,"Brown","Luiz"],
     ["14/11","NIG","JAP",4,1,"Dultra 1, Yuri Alberto 1, Rafa-23 1, Guto 1","Edu 1"],
-    ["28/11 16:00","ARG","FRA"],
+    ["28/11 17:00","ARG","FRA",0,1,",Nilson"],
     ["28/11 17:00","MEX","NIG"],
     ["28/11 18:00","BRA","HOL"],
     ["28/11 19:00","CRO","ESP"],
@@ -76,7 +76,7 @@ window.COPA = {
     {id:"TER", fase:"Disputa de 3º lugar", d:"19/12", h:"", a:"PSF1", b:"PSF2"},
     {id:"FIN", fase:"Grande Final", d:"19/12", h:"", a:"VSF1", b:"VSF2"}
   ],
-  // FOTOS dos artilheiros (opcional): "Nome": "fotos/arquivo.jpg"
+  // FOTOS dos artilheiros (opcional): "Nome": "fotos/arquivo.jpg"con
   fotos: {
      "Reni-10": "fotos/reni-10.png",
 	  "Nuno": "fotos/nuno.png",

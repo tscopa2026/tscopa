@@ -57,7 +57,7 @@ window.COPA = {
     ["07/11","MEX","ESP",2,2,"Danilo 1, Jhon 1","Giboia 1, Wellington 1"],
     ["14/11","FRA","JAM",1,1,"Brown 1","Luiz 1"],
     ["14/11","NIG","JAP",4,1,"Dultra 1, Yuri Alberto 1, Rafa-23 1, Guto 1","Edu 1"],
-    ["28/11 16:00","ARG","FRA",0,1,",Nilson 1"],
+    ["28/11 16:00","ARG","FRA",0,1,"","Nilson 1"],
     ["28/11 17:00","MEX","NIG",2,2,"Elias 1, Danilo 1","Daniel 1,Yuri Alberto 1"],
     ["28/11 18:00","BRA","HOL",3,2,"","Heber 1,Jhonatas 1"],
     ["28/11 19:00","CRO","ESP",4,2,"","Arilan 1,Jean-10 1"],

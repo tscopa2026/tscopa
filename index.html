@@ -70,7 +70,7 @@ td.pts{font-weight:700;color:var(--ouro)}
 .bd{width:26px;line-height:26px;text-align:center;border-radius:5px;font:400 16px Anton;color:#fff}
 .bd.V{background:var(--ok)}.bd.E{background:#8a8f2a}.bd.D{background:var(--verm)}.bd.n{background:#333;color:var(--mut)}
 /* artilheiros */
-.art{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.07);border-radius:10px;padding:8px 12px;margin-bottom:6px}
+.art[data-pn]{cursor:pointer}.art{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.07);border-radius:10px;padding:8px 12px;margin-bottom:6px}
 .art.top{background:linear-gradient(90deg,rgba(245,197,24,.3),rgba(255,255,255,.07))}
 .art .r{font:400 22px Anton;width:34px;color:var(--ouro)}
 .art .ft{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#12552a;display:grid;place-items:center;font:400 20px Anton;border:2px solid var(--ouro);flex:none;overflow:hidden}
@@ -267,10 +267,12 @@ function cartoesInfo(){
     const jf=jogou(j);
     if(!jf)[j.a,j.b].forEach(t=>{if(prox[t]==null)prox[t]=j.n});
     // quem cumpre suspensão neste jogo (se o jogo ainda não aconteceu, é a projeção)
-    [j.a,j.b].forEach(t=>{(pend[t]=pend[t]||[]).filter(r=>r.resta>0).forEach(r=>{r.resta--;r.sv.push({j,feito:jf});(serv[j.n]=serv[j.n]||[]).push(`${r.n} (${nome(t)})`);if(prox[t]===j.n)(susp[t]=susp[t]||[]).push(r.n)})});
+    [j.a,j.b].forEach(t=>{const L=(pend[t]=pend[t]||[]);
+      if(j.k==="m")L.forEach(r=>{if(r.tipo==="A"&&r.resta>0&&r.orig.k!=="m"){r.resta=0;r.zerada=true}});   // amarelos zeram: suspensão por amarelo não passa para o mata-mata
+      L.filter(r=>r.resta>0).forEach(r=>{r.resta--;r.sv.push({j,feito:jf});(serv[j.n]=serv[j.n]||[]).push(`${r.n} (${nome(t)})`);if(prox[t]===j.n)(susp[t]=susp[t]||[]).push(r.n)})});
     if(!jf)return;
     const ph=j.k==="g"?"g":"m",cj=cartoesJogo(j),novas={};
-    const P=(n,t)=>{const k=ph+"|"+n.toLowerCase()+"|"+t,g0=fases["g|"+n.toLowerCase()+"|"+t];return fases[k]=fases[k]||{n,t,f:ph,y:0,r:ph==="m"&&g0?g0.r:0}};   // amarelos zeram no mata-mata; vermelhos acumulam
+    const P=(n,t)=>{const k=ph+"|"+n.toLowerCase()+"|"+t;return fases[k]=fases[k]||{n,t,f:ph,y:0,r:0}};   // no mata-mata a contagem recomeça do zero
     const novo=(p,tipo,jogos)=>{const k=p.t+"|"+p.n.toLowerCase(),r=novas[k];if(r){if(tipo==="V")r.tipo="V";r.jogos=Math.max(r.jogos,jogos);r.resta=r.jogos;return}const q=novas[k]={n:p.n,t:p.t,tipo,jogos,resta:jogos,orig:j,sv:[]};hist.push(q)};
     [[cj.am1,j.a],[cj.am2,j.b]].forEach(([s,t])=>parseG(s).forEach(o=>{const p=P(o.n,t),a0=Math.floor(p.y/CFG.amarelos);p.y+=o.g;if(Math.floor(p.y/CFG.amarelos)>a0)novo(p,"A",1)}));
     [[cj.vm1,j.a],[cj.vm2,j.b]].forEach(([s,t])=>parseG(s).forEach(o=>{const p=P(o.n,t);p.r+=o.g;if(CFG.vermelhoSuspende)novo(p,"V",Math.max(1,cj.pen[t+"|"+nz(o.n)]||1))}));
@@ -282,7 +284,6 @@ const faseCart=()=>fCart||(todos().some(j=>j.k==="m"&&jogou(j))?"m":"g");
 function stCart(CI,p){if(CI.prox[p.t]==null)return"";if((CI.susp[p.t]||[]).includes(p.n))return"S";if(CFG.amarelos>1&&p.y>0&&p.y%CFG.amarelos===CFG.amarelos-1)return"P";return""}
 function listasCart(CI,fs){
   const base=CI.jog.filter(p=>p.f===fs);
-  if(fs==="m")CI.jog.filter(p=>p.f==="g"&&p.r>0&&!base.some(b=>b.t===p.t&&b.n.toLowerCase()===p.n.toLowerCase())).forEach(p=>base.push({...p,f:"m",y:0}));   // vermelho da fase de grupos continua
   const lista=base.sort((a,b)=>b.y-a.y||b.r-a.r||a.n.localeCompare(b.n));
   const sus=[];Object.keys(CI.susp).forEach(t=>{if(CI.prox[t]!=null)CI.susp[t].forEach(n=>{const r=CI.hist.find(h=>h.t===t&&h.n===n&&h.sv.some(v=>v.j.n===CI.prox[t])),ix=r?r.sv.findIndex(v=>v.j.n===CI.prox[t])+1:0;sus.push({n,t,e:r&&r.jogos>1?` · ${ix}/${r.jogos}`:"",d:r?r.sv.filter(v=>v.feito).map((v,i)=>`${i+1}º jogo cumprido: ${v.j.d} · ${nome(v.j.a)} × ${nome(v.j.b)}`).join(" | "):""})})});
   return{lista,sus,pend:lista.filter(p=>stCart(CI,p)==="P")};
@@ -292,11 +293,11 @@ function histPun(CI){
   if(!CI.hist.length)return"";
   const H=[...CI.hist].sort((p,q)=>(+(q.resta>0||q.sv.some(v=>!v.feito)))-(+(p.resta>0||p.sv.some(v=>!v.feito))));
   return `<h3 class="sec">Histórico de punições</h3><p class="dica">Fica registrado aqui mesmo depois da suspensão cumprida.</p>`+H.map(r=>{
-    const fe=r.sv.filter(v=>v.feito).length,st=fe>=r.jogos?["CUMPRIDA","OK"]:fe>0?["EM CURSO","S"]:["A CUMPRIR","S"];
+    const fe=r.sv.filter(v=>v.feito).length,st=r.zerada?["ZERADA","OK"]:fe>=r.jogos?["CUMPRIDA","OK"]:fe>0?["EM CURSO","S"]:["A CUMPRIR","S"];
     const mot=r.tipo==="V"?"Vermelho":(CFG.amarelos>1?CFG.amarelos+"º amarelo":"Amarelo");
     return `<div class="pun"><div class="cr"><div class="cp" data-t="${r.t}" role="button" tabindex="0">${flag(r.t)}<b>${esc(r.n)}</b><small>${nome(r.t)}</small></div><span class="cs ${st[1]}" style="min-width:80px">${st[0]}</span></div>
     <div class="lg">${mot} em ${esc(jtx(r.orig))} · pena: ${r.jogos} jogo${r.jogos>1?"s":""}</div>
-    ${r.sv.map((v,i)=>`<div class="lg" style="color:${v.feito?"#7ee08f":"#ff9aa2"}">${i+1}º jogo: ${v.feito?"✓ cumprido":"a cumprir"} · ${esc(jtx(v.j))}</div>`).join("")}${r.resta>0?`<div class="lg" style="color:#f5c518">${r.sv.length+1}º jogo: ainda sem jogo definido (${r.resta} restante${r.resta>1?"s":""})</div>`:""}</div>`}).join("");
+    ${r.sv.map((v,i)=>`<div class="lg" style="color:${v.feito?"#7ee08f":"#ff9aa2"}">${i+1}º jogo: ${v.feito?"✓ cumprido":"a cumprir"} · ${esc(jtx(v.j))}</div>`).join("")}${r.zerada?`<div class="lg" style="color:#f5c518">Não passa para o mata-mata: os amarelos zeram na fase seguinte</div>`:""}${r.resta>0?`<div class="lg" style="color:#f5c518">${r.sv.length+1}º jogo: ainda sem jogo definido (${r.resta} restante${r.resta>1?"s":""})</div>`:""}</div>`}).join("");
 }
 function proxTxt(CI,t){const j=todos().find(z=>z.n===CI.prox[t]);if(!j)return"";const op=j.a===t?(j.b?nome(j.b):j.lb):(j.a?nome(j.a):j.la);return`${j.d} × ${op}`}
 
@@ -405,7 +406,7 @@ function renderCart(){
   const row=(p,tag)=>`<div class="cr"><div class="cp" data-t="${p.t}" role="button" tabindex="0">${flag(p.t)}<b>${esc(p.n)}</b><small>${nome(p.t)}</small></div>${tag}</div>`;
   const stat=p=>{const s=stCart(CI,p);return `<span class="cy">${p.y}</span><span class="cv">${p.r}</span><span class="cs ${s}">${s==="S"?"SUSP.":s==="P"?"PEND.":""}</span>`};
   const avisos=editor?[...(PLANERR?["Não foi possível ler a planilha de cartões. Confira se ela está compartilhada como 'Qualquer pessoa com o link' (leitor) e se o link em dados.js está certo."]:[]),...PLANWARN,...PLAN.filter(r=>!todos().some(j=>j.d===r.d&&(j.a===r.t||j.b===r.t))).map(r=>`${r.d} · ${nome(r.t)} · ${r.n}: não há jogo desse time nessa data`)]:[];
-  $("#cart").innerHTML=`${PLANERR&&!editor?'<p class="dica">Os cartões da planilha estão indisponíveis agora.</p>':""}${avisos.length?`<div class="painel">${avisos.slice(0,6).map(esc).join("<br>")}</div>`:""}<p class="dica">${N} amarelos = 1 jogo de suspensão${CFG.vermelhoSuspende?" · vermelho também suspende":""} · amarelos zeram no mata-mata · vermelhos não</p>
+  $("#cart").innerHTML=`${PLANERR&&!editor?'<p class="dica">Os cartões da planilha estão indisponíveis agora.</p>':""}${avisos.length?`<div class="painel">${avisos.slice(0,6).map(esc).join("<br>")}</div>`:""}<p class="dica">${N} amarelos = 1 jogo de suspensão${CFG.vermelhoSuspende?" · vermelho também suspende":""} · no mata-mata os cartões zeram · só a suspensão por vermelho no último jogo da fase anterior continua</p>
   <div class="chips">${[["g","Fase de grupos"],["m","Mata-mata"]].map(([k,t])=>`<button data-fc="${k}" class="${fs===k?"on":""}">${t}</button>`).join("")}</div>
   ${sus.length?`<h3 class="sec">Suspensos no próximo jogo</h3>${sus.map(s=>row(s,`<span class="cs S" style="flex:1;text-align:right">${esc(proxTxt(CI,s.t)+s.e)}</span>`)+(s.d?`<div class="lg" style="padding:0 0 6px 38px;margin:0;font-size:15px;color:#7ee08f">${esc(s.d)}</div>`:"")).join("")}`:""}
   ${pend.length?`<h3 class="sec">Pendurados (próximo amarelo suspende)</h3>${pend.map(p=>row(p,`<span class="cy">${p.y}</span>`)).join("")}`:""}
@@ -414,7 +415,7 @@ function renderCart(){
 }
 
 const ini=n=>n.trim().split(/\s+/).slice(0,2).map(p=>p[0]).join("").toUpperCase();
-const cardsArt=(sub,full)=>sub.map(a=>{const f=S.fotos[a.n]||"",r=full.findIndex(x=>x.g===a.g)+1;return `<div class="art${r===1?" top":""}" data-pn="${esc(a.n)}" data-pt="${a.t}"><div class="r">${r}º</div><div class="ft">${f?`<img src="${esc(f)}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.parentNode.textContent='${esc(ini(a.n))}'">`:esc(ini(a.n))}</div><div class="nm">${esc(a.n)}<br>${tb(a.t)}</div><div class="g">${a.g}<small>${a.g>1?"GOLS":"GOL"}</small></div></div>`}).join("");
+const cardsArt=(sub,full)=>sub.map(a=>{const f=S.fotos[a.n]||"",r=full.findIndex(x=>x.g===a.g)+1;return `<div class="art${r===1?" top":""}" data-pn="${esc(a.n)}" data-pt="${a.t}" role="button" tabindex="0"><div class="r">${r}º</div><div class="ft">${f?`<img src="${esc(f)}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.parentNode.textContent='${esc(ini(a.n))}'">`:esc(ini(a.n))}</div><div class="nm">${esc(a.n)}<br>${tb(a.t)}</div><div class="g">${a.g}<small>${a.g>1?"GOLS":"GOL"}</small></div></div>`}).join("");
 function renderTop5(L){
   $("#top5").innerHTML=L.length?`<h3 class="sec">Artilharia · quem está na briga</h3>${cardsArt(L.slice(0,5),L)}<button class="add" data-aba="art">Ver todos os artilheiros</button>`:"";
 }
@@ -463,6 +464,15 @@ function abrir(c){
   $("#modal").hidden=false;
 }
 const fechar=()=>$("#modal").hidden=true;
+function abrirJogador(n,t){
+  const A=artilheiros(),a=A.find(z=>z.n===n&&z.t===t);if(!a)return;
+  const jg=todos().filter(j=>j.a&&j.b&&jogou(j)&&(j.a===t||j.b===t)).map(j=>{const casa=j.a===t,g=(parseG(casa?j.g1:j.g2).find(o=>o.n.toLowerCase()===n.toLowerCase())||{g:0}).g;return{j,g,op:casa?j.b:j.a,m:casa?j.x:j.y,c:casa?j.y:j.x}});
+  const lista=jg.map(({j,g,op,m,c})=>{const r=+m>+c?"V":+m<+c?"D":"E";return `<div class="lj"><span class="d">${esc(j.d)}</span>${tb(op)}<span class="pl">${j.x} × ${j.y}</span><span class="bd ${g?"V":"n"}" style="min-width:34px;white-space:nowrap">${g?g+(g>1?" gols":" gol"):"–"}</span></div>`}).join("");
+  const nj=jg.filter(z=>z.g>0).length;
+  $("#sheet").innerHTML=`<div class="sh-top">${flag(t)}<div><h4>${esc(n)}</h4><small>${nome(t)} · ${a.g} gol${a.g>1?"s":""} em ${nj} jogo${nj===1?"":"s"}</small></div><button id="fechar">Fechar</button></div>
+  ${cardsArt([a],A)}<h5>Histórico de gols</h5>${lista||'<p class="vazio-msg">Sem jogos.</p>'}`;
+  $("#sheet").querySelector(".art").removeAttribute("data-pn");$("#modal").hidden=false;
+}
 function irJogador(n,t){fechar();aba="art";renderTudo();scrollTo(0,0);setTimeout(()=>{const el=[...document.querySelectorAll("#art .art")].find(e=>e.dataset.pn===n&&e.dataset.pt===t);if(el){el.scrollIntoView({block:"center",behavior:"smooth"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),2500)}},80)}
 
 /* eventos */
@@ -471,6 +481,7 @@ document.addEventListener("click",e=>{
   const pj=e.target.closest("[data-jog]");if(pj){irJogador(pj.dataset.jog,pj.dataset.jt);return}
   if(e.target.id==="popX"||e.target.id==="popPal"){dispensaPop();return}
   const cv=e.target.closest("[data-conv]");if(cv){window.open("https://wa.me/?text="+encodeURIComponent(textoConvite()),"_blank");return}
+  const ar=e.target.closest("#art .art[data-pn],#top5 .art[data-pn]");if(ar){abrirJogador(ar.dataset.pn,ar.dataset.pt);return}
   const t=e.target.closest("[data-t]");if(t){abrir(t.dataset.t);return}
   if(e.target.id==="modal"||e.target.id==="fechar")return fechar();
   const ab=e.target.closest("[data-aba]");if(ab){aba=ab.dataset.aba;renderTudo();scrollTo(0,0);return}
@@ -482,6 +493,7 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape")fechar();
   if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.t)abrir(e.target.dataset.t);
   if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.jog)irJogador(e.target.dataset.jog,e.target.dataset.jt);
+  if(e.key==="Enter"&&e.target.matches&&e.target.matches(".art[data-pn]")&&!e.target.closest("#modal"))abrirJogador(e.target.dataset.pn,e.target.dataset.pt);
 });
 const NUMF=["x","y","p1","p2"],setF=(j,f,v)=>{j[f]=NUMF.includes(f)?(v===""?null:+v):v};
 if(editor){

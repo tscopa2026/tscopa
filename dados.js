@@ -93,5 +93,6 @@ window.COPA = {
 	  "Wellington": "fotos/Wellington-espanha.jpg.png",
 	  "Yuri Alberto":"fotos/yurialberto-nigeria.jpg",
 	  "Dultra":"fotos/dutra-nigeria.png",
+	  "Tonygol":"fotos/tonygol-croacia.jpg
   }
 };

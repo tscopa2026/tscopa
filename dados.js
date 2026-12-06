@@ -67,7 +67,7 @@ window.COPA = {
   // Resultado: acrescente x, y (gols), p1, p2 (pênaltis, se empatar), g1, g2 (autores) e am1, am2, vm1, vm2 (cartões).
   // Exemplo: {id:"J1", fase:"Quartas de final", d:"05/12", h:"09h00", a:"1A", b:"4B", x:2, y:1, g1:"Neto 2", g2:"Ana"},
   matamata: [
-    {id:"J1", fase:"Quartas de final", d:"05/12", h:"16h00", a:"1A", b:"4B"},
+    {id:"J1", fase:"Quartas de final", d:"05/12", h:"16h00", a:"1A", b:"4B",x:0, y:4,},
     {id:"J4", fase:"Quartas de final", d:"05/12", h:"19h00", a:"2A", b:"3B"},
     {id:"J3", fase:"Quartas de final", d:"05/12", h:"18h00", a:"1B", b:"4A"},
     {id:"J2", fase:"Quartas de final", d:"05/12", h:"17h00", a:"2B", b:"3A"},

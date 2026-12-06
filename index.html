@@ -151,7 +151,7 @@ footer{text-align:center;color:var(--mut);font-size:15px;margin-top:24px}
 
 <section id="s-pal" hidden><div id="pal"></div></section>
 
-<section id="s-mm" hidden><button class="add" id="shMM" data-sh="mm">Compartilhar mata-mata</button><div id="mm"></div></section>
+<section id="s-mm" hidden><div id="mm"></div></section>
 
 <section id="s-cart" hidden><button class="add" id="shCart" data-sh="cart">Compartilhar cartões</button><div id="cart"></div></section>
 
@@ -234,9 +234,10 @@ function tabela(g){
 /* ---------- mata-mata: times definidos automaticamente ---------- */
 const fimGrupos=()=>S.jogos.every(jogou);
 const vant=c=>{if(!c||!fimGrupos())return false;const g=Object.keys(G).find(k=>G[k].includes(c));return !!g&&tabela(g).slice(0,2).some(z=>z.c===c)};   // 1º e 2º do grupo
-const vtag=j=>{if(j.k!=="m"||!j.a||!j.b)return"";const va=vant(j.a),vb=vant(j.b);return va!==vb?"Empate classifica "+nome(va?j.a:j.b):""};
+const qf=r=>/quartas/i.test(r.fase||"");   // a vantagem do empate vale só nas quartas
+const vtag=j=>{if(j.k!=="m"||!qf(j)||!j.a||!j.b)return"";const va=vant(j.a),vb=vant(j.b);return va!==vb?"Empate classifica "+nome(va?j.a:j.b):""};
 function venc(r){if(!r.a||!r.b||!jogou(r))return null;const x=+r.x,y=+r.y;if(x!==y)return x>y?r.a:r.b;
-  if(r.k==="m"){const va=vant(r.a),vb=vant(r.b);if(va!==vb)return va?r.a:r.b}   // vantagem do empate (só um dos times tem)
+  if(r.k==="m"&&qf(r)){const va=vant(r.a),vb=vant(r.b);if(va!==vb)return va?r.a:r.b}   // vantagem do empate (só um dos times tem)
   return(r.p1!=null&&r.p2!=null&&r.p1!==r.p2)?(r.p1>r.p2?r.a:r.b):null}
 function slot(cod,d=0){
   cod=String(cod||"").trim();
@@ -396,8 +397,10 @@ function renderJogos(){
 }
 function renderMM(){
   const L=todos().filter(j=>j.k==="m"),CI=cartoesInfo(),falta=S.jogos.filter(x=>!jogou(x)).length;
-  let h=(falta?`<p class="dica">Os confrontos das quartas são definidos quando a fase de grupos terminar (faltam ${falta} jogo${falta>1?"s":""}).</p>`:"")+`<p class="dica">1º e 2º colocados de cada grupo têm a vantagem do empate.</p>`;
-  [...new Set(L.map(j=>j.fase))].forEach(f=>{const jj=L.filter(j=>j.fase===f);h+=`<h3 class="sec">${esc(f)} · ${esc(jj[0].d)}</h3>`+jj.map(j=>linhaJogo(j,CI)).join("")});
+  let h=(falta?`<p class="dica">Os confrontos das quartas são definidos quando a fase de grupos terminar (faltam ${falta} jogo${falta>1?"s":""}).</p>`:"")+`<p class="dica">Quartas de final: 1º e 2º colocados de cada grupo têm a vantagem do empate. Semifinais, 3º lugar e final: empate vai para os pênaltis.</p>`;
+  const fases=[...new Set(L.map(j=>j.fase))].map((f,i)=>({f,i,jj:L.filter(j=>j.fase===f)}));
+  fases.sort((a,b)=>(+a.jj.every(jogou))-(+b.jj.every(jogou))||a.i-b.i);   // fase em andamento primeiro; fases já encerradas no fim
+  fases.forEach(({f,jj})=>{h+=`<h3 class="sec">${esc(f)} · ${esc(jj[0].d)}</h3>`+(editor?"":`<button class="add" data-sh="mm" data-d="${esc(f)}">Compartilhar ${esc(f.toLowerCase())}</button>`)+jj.map(j=>linhaJogo(j,CI)).join("")});
   $("#mm").innerHTML=h;
 }
 function renderCart(){
@@ -432,7 +435,8 @@ function renderArt(){
 /* abas */
 let aba="class";
 function renderTabs(){
-  const ab=[["class","Classificação"],["jogos","Jogos"],["mm","Mata-mata"],["art","Artilheiros"],["cart","Cartões"],["stats","Estatísticas"]];if(PAL)ab.unshift(["pal","Palpites"]);if(editor)ab.push(["sel","Seleções"]);
+  const ab=[["class","Classificação"],["jogos","Jogos"],["mm","Mata-mata"],["art","Artilheiros"],["cart","Cartões"],["stats","Estatísticas"]];if(!editor&&fimGrupos()){const m=ab.splice(2,1)[0];ab.unshift(m)}   // grupos encerrados: Mata-mata vira a 1ª aba e a Classificação segue como aba
+  if(PAL)ab.unshift(["pal","Palpites"]);if(editor)ab.push(["sel","Seleções"]);
   $("#tabs").innerHTML=ab.map(([k,t])=>`<button data-aba="${k}" class="${aba===k?"on":""}">${t}</button>`).join("");
   ["pal","class","jogos","mm","art","cart","stats","sel"].forEach(k=>$("#s-"+k).hidden=k!==aba);
 }
@@ -632,8 +636,8 @@ function linhasJogos(x,y,lista){
   return y;
 }
 const cJogos=(x,y,d)=>linhasJogos(x,y,todos().filter(j=>j.d===d));
-function cMM(x,y){
-  const L=todos().filter(j=>j.k==="m");
+function cMM(x,y,d){
+  const L=todos().filter(j=>j.k==="m"&&(!d||j.fase===d));
   [...new Set(L.map(j=>j.fase))].forEach(f=>{const jj=L.filter(j=>j.fase===f);txt(x,f.toUpperCase()+" · "+jj[0].d,40,y+22,{f:"34px Anton",c:"#f5c518",w:1000});y=linhasJogos(x,y+54,jj)+8});
   return y;
 }
@@ -665,6 +669,11 @@ function cCart(x,y){
 function cJog(x,y,n,t){
   const A=artilheiros(),a=A.find(z=>z.n===n&&z.t===t),jg=histJog(n,t);
   if(!a){txt(x,"Sem gols ainda",540,y+50,{a:"center",c:"#9fb3a3"});return y+100}
+  const nj=jg.filter(z=>z.g>0).length;
+  flagC(x,t,40,y+4,120,78);
+  txt(x,n.toUpperCase(),184,y+32,{f:"72px Anton",w:840});
+  txt(x,`${nome(t)} · ${a.g} gol${a.g>1?"s":""} em ${nj} jogo${nj===1?"":"s"}`,184,y+78,{f:"600 36px 'Barlow Condensed'",c:"#9fb3a3",w:840});
+  y+=116;
   const r=A.findIndex(z=>z.g===a.g)+1,cy=y+78;
   rr(x,30,y,1020,156,18);x.fillStyle=r===1?"rgba(245,197,24,.28)":"rgba(255,255,255,.1)";x.fill();
   txt(x,r+"º",84,cy+2,{f:"48px Anton",c:"#f5c518",a:"center"});
@@ -739,12 +748,12 @@ async function montar(tipo,d,semFotos){
   if(tipo==="class"){titulo="CLASSIFICAÇÃO";corpo=cClass}
   else if(tipo==="jogos"){const l=todos().filter(j=>j.d===d);titulo=(l.length&&l.every(jogou)?"RESULTADOS":"JOGOS")+" · "+d;corpo=(x,y)=>cJogos(x,y,d)}
   else if(tipo==="stats"){titulo="ESTATÍSTICAS";corpo=cStats}
-  else if(tipo==="mm"){titulo="MATA-MATA";corpo=cMM}
+  else if(tipo==="mm"){const l=d?todos().filter(j=>j.k==="m"&&j.fase===d):[];titulo=d?(l.length&&l.every(jogou)?"RESULTADOS · ":"")+d.toUpperCase():"MATA-MATA";corpo=(x,y)=>cMM(x,y,d)}
   else if(tipo==="cart"){titulo="CARTÕES";corpo=cCart}
   else if(tipo==="time"){titulo=nome(d).toUpperCase();corpo=(x,y)=>cTime(x,y,d)}
   else if(tipo==="jog"){const[n,t]=d.split("|");titulo=n.toUpperCase();IMG["f:"+n]=await loadImg(semFotos?null:S.fotos[n]);corpo=(x,y)=>cJog(x,y,n,t)}
   else{titulo="ARTILHEIROS";await Promise.all(artilheiros().slice(0,5).map(async a=>{IMG["f:"+a.n]=await loadImg(semFotos?null:S.fotos[a.n])}));corpo=cArt}
-  const lite=tipo==="jog",top=lite?30:420,link=linkSite(),extra=link?80:0,sc=document.createElement("canvas");sc.width=W;sc.height=4000;
+  const lite=tipo==="jog",top=lite?44:420,link=linkSite(),extra=link?80:0,sc=document.createElement("canvas");sc.width=W;sc.height=4000;
   const fim=corpo(sc.getContext("2d"),top),H=lite?fim+(link?96:24):fim+224+extra;
   const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
   const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#0a3a1c");bg.addColorStop(.5,"#04130a");bg.addColorStop(1,"#07163a");x.fillStyle=bg;x.fillRect(0,0,W,H);
@@ -763,6 +772,7 @@ function textoShare(tipo,d){
   let g;
   if(tipo==="art")g="👟 Acompanhe aqui a artilharia da Copa do Mundo TS Futebol Funcional! Quem vai ser o artilheiro?";
   else if(tipo==="jogos"){const l=todos().filter(j=>j.d===d);g=l.length&&l.every(jogou)?`🏆 Resultados de ${d} na Copa do Mundo TS Futebol Funcional! Veja como foram os jogos:`:`⚽ Tem jogo da Copa do Mundo TS Futebol Funcional em ${d}! Veja os confrontos e acompanhe:`}
+  else if(tipo==="mm"&&d){const l=todos().filter(j=>j.k==="m"&&j.fase===d);g=l.length&&l.every(jogou)?`🏆 Resultados de ${d} na Copa do Mundo TS Futebol Funcional! Veja como foram os jogos:`:`⚽ ${d} da Copa do Mundo TS Futebol Funcional! Veja os confrontos e acompanhe:`}
   else if(tipo==="mm")g=fimGrupos()?"🏆 O mata-mata da Copa do Mundo TS Futebol Funcional está definido! Veja os confrontos e acompanhe o caminho até a Grande Final:":"⚽ Veja como será o mata-mata da Copa do Mundo TS Futebol Funcional: quartas, semifinais e a Grande Final! Acompanhe aqui:";
   else if(tipo==="jog"){const[n,t]=d.split("|"),a=artilheiros().find(z=>z.n===n&&z.t===t);g=`👟 ${n} (${nome(t)}) ${a?`já marcou ${a.g} gol${a.g>1?"s":""}`:"na briga"} na Copa do Mundo TS Futebol Funcional! Veja o histórico de gols:`}
   else if(tipo==="time")g=`⚽ Veja a campanha do ${nome(d)} na Copa do Mundo TS Futebol Funcional: jogos, gols e artilheiros! Acompanhe aqui:`;
@@ -869,6 +879,7 @@ function pingAcesso(){
   try{fetch(PAL,{method:"POST",mode:"no-cors",keepalive:true,body:new URLSearchParams({tipo:"acesso",vid,aba})})}catch(e){}
 }
 if(C.analytics&&!editor){const g=document.createElement("script");g.async=true;g.src="https://www.googletagmanager.com/gtag/js?id="+C.analytics;document.head.appendChild(g);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config",C.analytics)}
+if(!editor&&fimGrupos())aba="mm";
 if(PAL&&!editor){const R=rodadaAberta();if(R&&!jaVotou(R))aba="pal"}
 renderTudo();carregarPlanilha();
 if(PAL){carregarPalpites();pingAcesso();setTimeout(abrirPop,1200)}

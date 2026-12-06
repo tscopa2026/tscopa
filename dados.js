@@ -68,7 +68,7 @@ window.COPA = {
   // Exemplo: {id:"J1", fase:"Quartas de final", d:"05/12", h:"09h00", a:"1A", b:"4B", x:2, y:1, g1:"Neto 2", g2:"Ana"},
   matamata: [
     {id:"J1", fase:"Quartas de final", d:"05/12", h:"16h00", a:"1A", b:"4B",x:0, y:4,},
-    {id:"J4", fase:"Quartas de final", d:"05/12", h:"19h00", a:"2A", b:"3B",x:3, y:1,},
+    {id:"J4", fase:"Quartas de final", d:"05/12", h:"19h00", a:"2A", b:"3B",x:1, y:2,},
     {id:"J3", fase:"Quartas de final", d:"05/12", h:"18h00", a:"1B", b:"4A",x:1, y:0,},
     {id:"J2", fase:"Quartas de final", d:"05/12", h:"17h00", a:"2B", b:"3A",x:1, y:2,},
     {id:"SF1", fase:"Semifinais", d:"12/12", h:"", a:"VJ1", b:"VJ2"},

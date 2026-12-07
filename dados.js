@@ -94,5 +94,6 @@ window.COPA = {
 	  "Yuri Alberto":"fotos/yurialberto-nigeria.jpg",
 	  "Dultra":"fotos/dutra-nigeria.png",
 	  "Tonygol":"fotos/tonygol-croacia.jpg",
+	  "Danilo":"fotos/Danilo-mexico.jpg",
   }
 };

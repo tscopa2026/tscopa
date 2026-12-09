@@ -113,7 +113,7 @@ input.tx{flex:1;min-width:0}.jr>input.tx{width:100%}.chk{color:#ffe9a0;font-size
 .cr{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid rgba(255,255,255,.12)}.cr.hd{color:var(--ouro);font-size:15px}
 .cp{flex:1;display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer}.cp img{width:30px;height:20px;object-fit:cover;border-radius:2px;flex:none}.cp b{font-size:19px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cp small{color:var(--mut);font-size:14px;white-space:nowrap}
 .cy,.cv{width:32px;line-height:30px;text-align:center;font:400 19px Anton;border-radius:4px;display:inline-block}.cy{background:#f5c518;color:#06240f}.cv{background:#e5202e;color:#fff}
-.cs{min-width:54px;text-align:center;font:700 14px 'Barlow Condensed'}.cs.S{color:#ff9aa2}.cs.OK{color:#7ee08f}.pun{border-top:1px solid rgba(255,255,255,.12);padding:6px 0}.pun .cr{border:0;padding:2px 0}.pun .lg{padding:0 0 2px 38px;margin:0;font-size:15px}.cs.P{color:#f5c518}
+.cs{min-width:54px;text-align:center;font:700 14px 'Barlow Condensed'}.cs.S{color:#ff9aa2}.cs.OK{color:#7ee08f}.eq{margin:10px 0 14px;background:rgba(255,255,255,.05);border-radius:12px;padding:4px 10px 8px}.eq.off{opacity:.65}.eq .th{border-top:0}.eq .th b{font-size:22px}.eqf summary{cursor:pointer;color:var(--ouro);font:700 18px 'Barlow Condensed';padding:10px 0}.pun{border-top:1px solid rgba(255,255,255,.12);padding:6px 0}.pun .cr{border:0;padding:2px 0}.pun .lg{padding:0 0 2px 38px;margin:0;font-size:15px}.cs.P{color:#f5c518}
 .lj[data-jog]{cursor:pointer}.lj[data-jog]::after{content:"›";color:var(--ouro);font-size:24px;margin-left:6px}
 .art.flash{outline:3px solid var(--ouro);animation:fl .6s 3}@keyframes fl{50%{background:rgba(245,197,24,.45)}}
 .pf .dica{margin:0 0 8px}.pj{background:rgba(255,255,255,.08);border-radius:10px;padding:8px;margin-bottom:8px}.pj-t{display:flex;align-items:center;gap:8px;justify-content:center;font-size:20px;text-transform:uppercase}.pj-t img{width:30px;height:20px;object-fit:cover;border-radius:2px}
@@ -264,18 +264,21 @@ const chk=j=>{if(!jogou(j))return"Informe o placar para conferir os gols";const 
 function cartoesInfo(){
   const fases={},susp={},prox={},pend={},hist=[],serv={};
   todos().forEach(j=>{
-    if(!j.a||!j.b)return;
     const jf=jogou(j);
-    if(!jf)[j.a,j.b].forEach(t=>{if(prox[t]==null)prox[t]=j.n});
+    if(!jf)[j.a,j.b].forEach(t=>{if(t&&prox[t]==null)prox[t]=j.n});   // seleção ainda viva: tem jogo pela frente (mesmo que o adversário ainda não esteja definido)
     // quem cumpre suspensão neste jogo (se o jogo ainda não aconteceu, é a projeção)
-    [j.a,j.b].forEach(t=>{const L=(pend[t]=pend[t]||[]);
+    [j.a,j.b].forEach(t=>{if(!t)return;const L=(pend[t]=pend[t]||[]);
       if(j.k==="m")L.forEach(r=>{if(r.tipo==="A"&&r.resta>0&&r.orig.k!=="m"){r.resta=0;r.zerada=true}});   // amarelos zeram: suspensão por amarelo não passa para o mata-mata
       L.filter(r=>r.resta>0).forEach(r=>{r.resta--;r.sv.push({j,feito:jf});(serv[j.n]=serv[j.n]||[]).push(`${r.n} (${nome(t)})`);if(prox[t]===j.n)(susp[t]=susp[t]||[]).push(r.n)})});
-    if(!jf)return;
+    if(!jf||!j.a||!j.b)return;
     const ph=j.k==="g"?"g":"m",cj=cartoesJogo(j),novas={};
     const P=(n,t)=>{const k=ph+"|"+n.toLowerCase()+"|"+t;return fases[k]=fases[k]||{n,t,f:ph,y:0,r:0}};   // no mata-mata a contagem recomeça do zero
-    const novo=(p,tipo,jogos)=>{const k=p.t+"|"+p.n.toLowerCase(),r=novas[k];if(r){if(tipo==="V")r.tipo="V";r.jogos=Math.max(r.jogos,jogos);r.resta=r.jogos;return}const q=novas[k]={n:p.n,t:p.t,tipo,jogos,resta:jogos,orig:j,sv:[]};hist.push(q)};
-    [[cj.am1,j.a],[cj.am2,j.b]].forEach(([s,t])=>parseG(s).forEach(o=>{const p=P(o.n,t),a0=Math.floor(p.y/CFG.amarelos);p.y+=o.g;if(Math.floor(p.y/CFG.amarelos)>a0)novo(p,"A",1)}));
+    const novo=(p,tipo,jogos,seg)=>{const k=p.t+"|"+p.n.toLowerCase(),r=novas[k];if(r){if(tipo==="V")r.tipo="V";r.jogos=Math.max(r.jogos,jogos);r.resta=r.jogos;return}const q=novas[k]={n:p.n,t:p.t,tipo,jogos,resta:jogos,orig:j,sv:[],seg:!!seg};hist.push(q)};
+    [[cj.am1,cj.vm1,j.a],[cj.am2,cj.vm2,j.b]].forEach(([am,vm,t])=>{
+      const ag={},rv=parseG(vm).map(o=>o.n.toLowerCase());parseG(am).forEach(o=>{const k=o.n.toLowerCase();(ag[k]=ag[k]||{n:o.n,g:0}).g+=o.g});
+      Object.values(ag).forEach(o=>{const p=P(o.n,t);
+        if(o.g>=2&&!rv.includes(o.n.toLowerCase())){p.r+=1;p.y+=o.g-2;if(CFG.vermelhoSuspende)novo(p,"V",Math.max(1,cj.pen[t+"|"+nz(o.n)]||1),true);return}   // 2 amarelos no mesmo jogo = vermelho
+        const a0=Math.floor(p.y/CFG.amarelos);p.y+=o.g;if(Math.floor(p.y/CFG.amarelos)>a0)novo(p,"A",1)})});
     [[cj.vm1,j.a],[cj.vm2,j.b]].forEach(([s,t])=>parseG(s).forEach(o=>{const p=P(o.n,t);p.r+=o.g;if(CFG.vermelhoSuspende)novo(p,"V",Math.max(1,cj.pen[t+"|"+nz(o.n)]||1))}));
     Object.values(novas).forEach(r=>pend[r.t].push(r));
   });
@@ -294,11 +297,11 @@ function histPun(CI){
   if(!CI.hist.length)return"";
   const H=[...CI.hist].sort((p,q)=>(+(q.resta>0||q.sv.some(v=>!v.feito)))-(+(p.resta>0||p.sv.some(v=>!v.feito))));
   return `<h3 class="sec">Histórico de punições</h3><p class="dica">Fica registrado aqui mesmo depois da suspensão cumprida.</p>`+H.map(r=>{
-    const fe=r.sv.filter(v=>v.feito).length,st=r.zerada?["ZERADA","OK"]:fe>=r.jogos?["CUMPRIDA","OK"]:fe>0?["EM CURSO","S"]:["A CUMPRIR","S"];
-    const mot=r.tipo==="V"?"Vermelho":(CFG.amarelos>1?CFG.amarelos+"º amarelo":"Amarelo");
+    const fe=r.sv.filter(v=>v.feito).length,fora=r.resta>0&&!r.zerada&&CI.prox[r.t]==null,st=r.zerada?["ZERADA","OK"]:fora?["ELIMINADA","OK"]:fe>=r.jogos?["CUMPRIDA","OK"]:fe>0?["EM CURSO","S"]:["A CUMPRIR","S"];
+    const mot=r.tipo==="V"?(r.seg?"Vermelho (2º amarelo)":"Vermelho"):(CFG.amarelos>1?CFG.amarelos+"º amarelo":"Amarelo");
     return `<div class="pun"><div class="cr"><div class="cp" data-t="${r.t}" role="button" tabindex="0">${flag(r.t)}<b>${esc(r.n)}</b><small>${nome(r.t)}</small></div><span class="cs ${st[1]}" style="min-width:80px">${st[0]}</span></div>
     <div class="lg">${mot} em ${esc(jtx(r.orig))} · pena: ${r.jogos} jogo${r.jogos>1?"s":""}</div>
-    ${r.sv.map((v,i)=>`<div class="lg" style="color:${v.feito?"#7ee08f":"#ff9aa2"}">${i+1}º jogo: ${v.feito?"✓ cumprido":"a cumprir"} · ${esc(jtx(v.j))}</div>`).join("")}${r.zerada?`<div class="lg" style="color:#f5c518">Não passa para o mata-mata: os amarelos zeram na fase seguinte</div>`:""}${r.resta>0?`<div class="lg" style="color:#f5c518">${r.sv.length+1}º jogo: ainda sem jogo definido (${r.resta} restante${r.resta>1?"s":""})</div>`:""}</div>`}).join("");
+    ${r.sv.map((v,i)=>`<div class="lg" style="color:${v.feito?"#7ee08f":"#ff9aa2"}">${i+1}º jogo: ${v.feito?"✓ cumprido":"a cumprir"} · ${esc(jtx(v.j))}</div>`).join("")}${r.zerada?`<div class="lg" style="color:#f5c518">Não passa para o mata-mata: os amarelos zeram na fase seguinte</div>`:""}${r.resta>0&&!fora?`<div class="lg" style="color:#f5c518">${r.sv.length+1}º jogo: ainda sem jogo definido (${r.resta} restante${r.resta>1?"s":""})</div>`:""}${fora?`<div class="lg" style="color:#f5c518">Seleção eliminada: a suspensão não será cumprida</div>`:""}</div>`}).join("");
 }
 function proxTxt(CI,t){const j=todos().find(z=>z.n===CI.prox[t]);if(!j)return"";const op=j.a===t?(j.b?nome(j.b):j.lb):(j.a?nome(j.a):j.la);return`${j.d} × ${op}`}
 
@@ -403,6 +406,26 @@ function renderMM(){
   fases.forEach(({f,jj})=>{h+=`<h3 class="sec">${esc(f)} · ${esc(jj[0].d)}</h3>`+(editor?"":`<button class="add" data-sh="mm" data-d="${esc(f)}">Compartilhar ${esc(f.toLowerCase())}</button>`)+jj.map(j=>linhaJogo(j,CI)).join("")});
   $("#mm").innerHTML=h;
 }
+function equipesCart(CI,fs){
+  const T={};
+  CI.jog.filter(p=>p.f===fs).forEach(p=>{(T[p.t]=T[p.t]||{t:p.t,ps:[]}).ps.push(p)});
+  Object.keys(CI.susp).forEach(t=>{if(CI.prox[t]==null)return;const E=(T[t]=T[t]||{t,ps:[]});CI.susp[t].forEach(n=>{if(!E.ps.some(p=>p.n===n))E.ps.push({n,t,y:0,r:0,f:fs})})});
+  Object.keys(CI.prox).forEach(t=>{if(CI.prox[t]!=null&&!T[t])T[t]={t,ps:[]}});   // seleções vivas sem cartões também aparecem
+  const rk=p=>({S:0,P:1}[stCart(CI,p)]??2);
+  return Object.values(T).map(E=>{E.vivo=CI.prox[E.t]!=null;E.ps.sort((a,b)=>rk(a)-rk(b)||b.y-a.y||b.r-a.r||a.n.localeCompare(b.n));
+    E.ns=E.ps.filter(p=>stCart(CI,p)==="S").length;E.np=E.ps.filter(p=>stCart(CI,p)==="P").length;E.a=E.ps.reduce((q,p)=>q+p.y,0);E.v=E.ps.reduce((q,p)=>q+p.r,0);return E})
+    .sort((p,q)=>(+q.vivo)-(+p.vivo)||(q.ns+q.np)-(p.ns+p.np)||(q.a+q.v)-(p.a+p.v)||nome(p.t).localeCompare(nome(q.t)));
+}
+function htmlEquipes(CI,fs){
+  const E=equipesCart(CI,fs);if(!E.length)return `<h3 class="sec">Cartões · ${fs==="g"?"fase de grupos":"mata-mata"}</h3><p class="vazio-msg">Nenhum cartão lançado nesta fase.</p>`;
+  const stat=p=>{const s=stCart(CI,p);return `<span class="cy">${p.y}</span><span class="cv">${p.r}</span><span class="cs ${s}">${s==="S"?"SUSP.":s==="P"?"PEND.":""}</span>`};
+  const bloco=e=>`<div class="eq${e.vivo?"":" off"}"><div class="cr th"><div class="cp" data-t="${e.t}" role="button" tabindex="0">${flag(e.t)}<b>${nome(e.t)}</b></div><span class="cs ${e.vivo&&(e.ns||e.np)?"S":""}" style="flex:1;text-align:right;min-width:0">${e.vivo?esc(proxTxt(CI,e.t)):"eliminada"}</span></div>`+
+    (e.ps.length?`<div class="cr hd"><span style="flex:1">Jogador</span><span class="cy">A</span><span class="cv">V</span><span class="cs"></span></div>`:`<p class="vazio-msg" style="margin:4px 0">Sem cartões nesta fase</p>`)+
+    e.ps.map(p=>`<div class="cr"><div class="cp" style="cursor:default"><b>${esc(p.n)}</b></div>${stat(p)}</div>`).join("")+`</div>`;
+  const vivos=E.filter(e=>e.vivo),fora=E.filter(e=>!e.vivo);
+  return `<h3 class="sec">Cartões por seleção · quem ainda joga</h3>${vivos.map(bloco).join("")||'<p class="vazio-msg">Nenhuma seleção com cartões no próximo jogo.</p>'}`+
+    (fora.length?`<details class="eqf"><summary>Seleções eliminadas (${fora.length})</summary>${fora.map(bloco).join("")}</details>`:"");
+}
 function renderCart(){
   const CI=cartoesInfo(),fs=faseCart(),{lista,sus,pend}=listasCart(CI,fs),N=CFG.amarelos;
   $("#shCart").hidden=editor||!CI.jog.length;
@@ -413,8 +436,7 @@ function renderCart(){
   <div class="chips">${[["g","Fase de grupos"],["m","Mata-mata"]].map(([k,t])=>`<button data-fc="${k}" class="${fs===k?"on":""}">${t}</button>`).join("")}</div>
   ${sus.length?`<h3 class="sec">Suspensos no próximo jogo</h3>${sus.map(s=>row(s,`<span class="cs S" style="flex:1;text-align:right">${esc(proxTxt(CI,s.t)+s.e)}</span>`)+(s.d?`<div class="lg" style="padding:0 0 6px 38px;margin:0;font-size:15px;color:#7ee08f">${esc(s.d)}</div>`:"")).join("")}`:""}
   ${pend.length?`<h3 class="sec">Pendurados (próximo amarelo suspende)</h3>${pend.map(p=>row(p,`<span class="cy">${p.y}</span>`)).join("")}`:""}
-  <h3 class="sec">Cartões · ${fs==="g"?"fase de grupos":"mata-mata"}</h3>
-  ${lista.length?`<div class="cr hd"><span style="flex:1">Jogador</span><span class="cy">A</span><span class="cv">V</span><span class="cs"></span></div>`+lista.map(p=>row(p,stat(p))).join(""):'<p class="vazio-msg">Nenhum cartão lançado nesta fase.</p>'}${histPun(CI)}`;
+  ${htmlEquipes(CI,fs)}${histPun(CI)}`;
 }
 
 const ini=n=>n.trim().split(/\s+/).slice(0,2).map(p=>p[0]).join("").toUpperCase();
@@ -658,13 +680,24 @@ function cTime(x,y,c){
 }
 function cbox(x,X,Y,cor,tc,n){rr(x,X,Y,44,44,8);x.fillStyle=cor;x.fill();txt(x,String(n),X+22,Y+24,{f:"26px Anton",c:tc,a:"center"})}
 function cCart(x,y){
-  const CI=cartoesInfo(),fs=faseCart(),{lista,sus,pend}=listasCart(CI,fs);
-  if(!CI.jog.length){txt(x,"Sem cartões lançados ainda",540,y+50,{a:"center",c:"#9fb3a3"});return y+100}
-  const sec=(t,arr,fn)=>{if(!arr.length)return;txt(x,t,40,y+24,{f:"34px Anton",c:"#f5c518",w:1000});y+=60;arr.forEach(p=>{rr(x,30,y,1020,76,14);x.fillStyle="rgba(255,255,255,.09)";x.fill();flagC(x,p.t,56,y+19,56,38);txt(x,p.n.toUpperCase(),128,y+28,{f:"700 34px 'Barlow Condensed'",w:520});txt(x,nome(p.t).toUpperCase(),128,y+57,{f:"600 22px 'Barlow Condensed'",c:"#9fb3a3"});fn(p);y+=86});y+=10};
-  sec("SUSPENSOS NO PRÓXIMO JOGO",sus.slice(0,6),p=>{txt(x,proxTxt(CI,p.t)+p.e,1030,y+30,{f:"600 26px 'Barlow Condensed'",c:"#ff9aa2",a:"right",w:380});if(p.d)txt(x,p.d,1030,y+58,{f:"600 20px 'Barlow Condensed'",c:"#7ee08f",a:"right",w:560})});
-  sec("PENDURADOS · PRÓXIMO AMARELO SUSPENDE",pend.slice(0,6),p=>cbox(x,982,y+16,"#f5c518","#06240f",p.y));
-  sec("MAIS CARTÕES",lista.slice(0,5),p=>{cbox(x,982,y+16,"#e5202e","#fff",p.r);cbox(x,930,y+16,"#f5c518","#06240f",p.y)});
-  return y;
+  const CI=cartoesInfo(),fs=faseCart(),E=equipesCart(CI,fs),V=E.filter(e=>e.vivo),L=V.length?V:E.slice(0,8);
+  if(!L.length){txt(x,"Sem cartões lançados ainda",540,y+50,{a:"center",c:"#9fb3a3"});return y+100}
+  const F="'Barlow Condensed'";
+  txt(x,"QUEM ESTÁ SUSPENSO? QUEM ESTÁ PENDURADO?",540,y+20,{f:"40px Anton",c:"#f5c518",a:"center",w:1000});
+  txt(x,"Os nomes estão no site: confira antes do próximo jogo",540,y+64,{f:`600 30px ${F}`,c:"#cfe9d6",a:"center",w:1000});
+  y+=104;
+  const tl=[["AMAR.","#f5c518","#06240f"],["VERM.","#e5202e","#fff"],["SUSP.","#ff9aa2","#3a0a10"],["PEND.","#f5c518","#06240f"]];
+  tl.forEach(([k],i)=>txt(x,k,640+i*104+46,y+8,{f:`700 24px ${F}`,c:"#9fb3a3",a:"center"}));
+  y+=26;
+  L.forEach(e=>{
+    const cy=y+50;rr(x,30,y,1020,100,16);x.fillStyle="rgba(255,255,255,.1)";x.fill();rr(x,30,y,10,100,5);x.fillStyle="#f5c518";x.fill();
+    flagC(x,e.t,60,cy-29,88,58);txt(x,nome(e.t).toUpperCase(),166,cy-12,{f:`700 54px ${F}`,w:430});
+    if(e.vivo)txt(x,proxTxt(CI,e.t),166,cy+28,{f:`600 26px ${F}`,c:"#9fb3a3",w:430});
+    [[e.a,0],[e.v,1],[e.ns,2],[e.np,3]].forEach(([n,i])=>{const bx=640+i*104,[,bg,fg]=tl[i],zero=!n&&i>1;rr(x,bx,cy-34,92,68,12);x.fillStyle=zero?"rgba(255,255,255,.08)":bg;x.fill();txt(x,String(n),bx+46,cy+1,{f:"48px Anton",c:zero?"#6f8174":fg,a:"center"})});
+    y+=114;
+  });
+  txt(x,"Cartões do "+(fs==="m"?"mata-mata":"da fase de grupos")+" · seleções que ainda jogam",540,y+14,{f:`600 26px ${F}`,c:"#9fb3a3",a:"center",w:1000});
+  return y+40;
 }
 function cJog(x,y,n,t){
   const A=artilheiros(),a=A.find(z=>z.n===n&&z.t===t),jg=histJog(n,t);
@@ -776,7 +809,7 @@ function textoShare(tipo,d){
   else if(tipo==="mm")g=fimGrupos()?"🏆 O mata-mata da Copa do Mundo TS Futebol Funcional está definido! Veja os confrontos e acompanhe o caminho até a Grande Final:":"⚽ Veja como será o mata-mata da Copa do Mundo TS Futebol Funcional: quartas, semifinais e a Grande Final! Acompanhe aqui:";
   else if(tipo==="jog"){const[n,t]=d.split("|"),a=artilheiros().find(z=>z.n===n&&z.t===t);g=`👟 ${n} (${nome(t)}) ${a?`já marcou ${a.g} gol${a.g>1?"s":""}`:"na briga"} na Copa do Mundo TS Futebol Funcional! Veja o histórico de gols:`}
   else if(tipo==="time")g=`⚽ Veja a campanha do ${nome(d)} na Copa do Mundo TS Futebol Funcional: jogos, gols e artilheiros! Acompanhe aqui:`;
-  else if(tipo==="cart")g="🟨 Quem está suspenso e quem está pendurado na Copa do Mundo TS Futebol Funcional? Veja os cartões:";
+  else if(tipo==="cart")g="🟨🟥 Quem está suspenso e quem está pendurado para o próximo jogo da Copa do Mundo TS Futebol Funcional? Os nomes estão no site, confira:";
   else if(tipo==="stats")g="📈 Os números da Copa do Mundo TS Futebol Funcional: gols, médias e destaques! Acompanhe aqui:";
   else g="📊 Classificação atualizada da Copa do Mundo TS Futebol Funcional! Quem vai avançar? Acompanhe aqui:";
   return g+(link?"\n"+link:"")+"\n\nSite desenvolvido pela Compusist – Reparo de Notebook 💻\nOrçamento pelo WhatsApp: https://wa.me/557536260318 · @compusist.fsa";

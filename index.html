@@ -113,7 +113,7 @@ input.tx{flex:1;min-width:0}.jr>input.tx{width:100%}.chk{color:#ffe9a0;font-size
 .cr{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid rgba(255,255,255,.12)}.cr.hd{color:var(--ouro);font-size:15px}
 .cp{flex:1;display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer}.cp img{width:30px;height:20px;object-fit:cover;border-radius:2px;flex:none}.cp b{font-size:19px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cp small{color:var(--mut);font-size:14px;white-space:nowrap}
 .cy,.cv{width:32px;line-height:30px;text-align:center;font:400 19px Anton;border-radius:4px;display:inline-block}.cy{background:#f5c518;color:#06240f}.cv{background:#e5202e;color:#fff}
-.cs{min-width:54px;text-align:center;font:700 14px 'Barlow Condensed'}.cs.S{color:#ff9aa2}.cs.OK{color:#7ee08f}.eq{margin:10px 0 14px;background:rgba(255,255,255,.05);border-radius:12px;padding:4px 10px 8px}.eq.off{opacity:.42}.cc{display:inline-block;width:9px;height:13px;border-radius:2px;margin-right:6px;vertical-align:-2px}.cc.A{background:#f5c518}.cc.V{background:#e5202e}.ev{font-size:14px;color:var(--mut);font-weight:400;line-height:1.25}.eq .th{border-top:0}.eq .th b{font-size:22px}.eqf summary{cursor:pointer;color:var(--ouro);font:700 18px 'Barlow Condensed';padding:10px 0}.pun{border-top:1px solid rgba(255,255,255,.12);padding:6px 0}.pun .cr{border:0;padding:2px 0}.pun .lg{padding:0 0 2px 38px;margin:0;font-size:15px}.cs.P{color:#f5c518}
+.cs{min-width:54px;text-align:center;font:700 14px 'Barlow Condensed'}.cs.S{color:#ff9aa2}.cs.OK{color:#7ee08f}.eq{margin:10px 0 14px;background:rgba(255,255,255,.05);border-radius:12px;padding:4px 10px 8px}.eq.off{opacity:.42}.regras{background:rgba(255,255,255,.07);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px;line-height:1.35}.regras>div{margin:5px 0}.regras .cc{margin-right:2px}.cc{display:inline-block;width:9px;height:13px;border-radius:2px;margin-right:6px;vertical-align:-2px}.cc.A{background:#f5c518}.cc.V{background:#e5202e}.ev{font-size:14px;color:var(--mut);font-weight:400;line-height:1.25}.eq .th{border-top:0}.eq .th b{font-size:22px}.eqf summary{cursor:pointer;color:var(--ouro);font:700 18px 'Barlow Condensed';padding:10px 0}.pun{border-top:1px solid rgba(255,255,255,.12);padding:6px 0}.pun .cr{border:0;padding:2px 0}.pun .lg{padding:0 0 2px 38px;margin:0;font-size:15px}.cs.P{color:#f5c518}
 .lj[data-jog]{cursor:pointer}.lj[data-jog]::after{content:"›";color:var(--ouro);font-size:24px;margin-left:6px}
 .art.flash{outline:3px solid var(--ouro);animation:fl .6s 3}@keyframes fl{50%{background:rgba(245,197,24,.45)}}
 .pf .dica{margin:0 0 8px}.pj{background:rgba(255,255,255,.08);border-radius:10px;padding:8px;margin-bottom:8px}.pj-t{display:flex;align-items:center;gap:8px;justify-content:center;font-size:20px;text-transform:uppercase}.pj-t img{width:30px;height:20px;object-fit:cover;border-radius:2px}
@@ -285,8 +285,10 @@ function cartoesInfo(){
   });
   return{jog:Object.values(fases),susp,prox,hist,serv};
 }
-const faseCart=()=>fCart||(todos().some(j=>j.k==="m"&&jogou(j))?"m":"g");
-function stCart(CI,p){if(CI.prox[p.t]==null)return"";if((CI.susp[p.t]||[]).includes(p.n))return"S";const N=limAm(p.f);if(N>1&&p.y>0&&p.y%N===N-1)return"P";return""}
+const faseAtual=()=>fimGrupos()?"m":"g";   // fase em que as seleções estão jogando agora
+const faseCart=()=>fCart||faseAtual();
+function stCart(CI,p){if(CI.prox[p.t]==null)return"";if(p.f!==faseAtual())return"";   // cartão de fase antiga não vale mais (amarelos zeraram)
+  if((CI.susp[p.t]||[]).includes(p.n))return"S";const N=limAm(p.f);if(N>1&&p.y>0&&p.y%N===N-1)return"P";return""}
 function listasCart(CI,fs){
   const base=CI.jog.filter(p=>p.f===fs);
   const lista=base.sort((a,b)=>b.y-a.y||b.r-a.r||a.n.localeCompare(b.n));
@@ -412,8 +414,8 @@ let fTime="";
 function equipesCart(CI,fs){
   const T={};
   CI.jog.filter(p=>p.f===fs).forEach(p=>{(T[p.t]=T[p.t]||{t:p.t,ps:[]}).ps.push(p)});
-  Object.keys(CI.susp).forEach(t=>{if(CI.prox[t]==null)return;const E=(T[t]=T[t]||{t,ps:[]});CI.susp[t].forEach(n=>{if(!E.ps.some(p=>p.n===n)){const ev=CI.jog.filter(q=>q.t===t&&q.n===n).flatMap(q=>q.ev||[]);E.ps.push({n,t,y:0,r:0,f:fs,ev})}})});
-  Object.keys(CI.prox).forEach(t=>{if(CI.prox[t]!=null&&!T[t])T[t]={t,ps:[]}});   // seleções vivas sem cartões também aparecem
+  Object.keys(CI.susp).forEach(t=>{if(CI.prox[t]==null||fs!==faseAtual())return;const E=(T[t]=T[t]||{t,ps:[]});CI.susp[t].forEach(n=>{if(!E.ps.some(p=>p.n===n)){const ev=CI.jog.filter(q=>q.t===t&&q.n===n).flatMap(q=>q.ev||[]);E.ps.push({n,t,y:0,r:0,f:fs,ev})}})});
+  Object.keys(CI.prox).forEach(t=>{if(fs===faseAtual()&&CI.prox[t]!=null&&!T[t])T[t]={t,ps:[]}});   // seleções vivas sem cartões também aparecem
   const rk=p=>({S:0,P:1}[stCart(CI,p)]??2);
   return Object.values(T).map(E=>{E.vivo=CI.prox[E.t]!=null;E.ps.sort((a,b)=>rk(a)-rk(b)||b.y-a.y||b.r-a.r||a.n.localeCompare(b.n));
     E.ns=E.ps.filter(p=>stCart(CI,p)==="S").length;E.np=E.ps.filter(p=>stCart(CI,p)==="P").length;E.a=E.ps.reduce((q,p)=>q+p.y,0);E.v=E.ps.reduce((q,p)=>q+p.r,0);return E})
@@ -439,7 +441,7 @@ function renderCart(){
   const row=(p,tag)=>`<div class="cr"><div class="cp" data-t="${p.t}" role="button" tabindex="0">${flag(p.t)}<b>${esc(p.n)}</b><small>${nome(p.t)}</small></div>${tag}</div>`;
   const stat=p=>{const s=stCart(CI,p);return `<span class="cy">${p.y}</span><span class="cv">${p.r}</span><span class="cs ${s}">${s==="S"?"SUSP.":s==="P"?"PEND.":""}</span>`};
   const avisos=editor?[...(PLANERR?["Não foi possível ler a planilha de cartões. Confira se ela está compartilhada como 'Qualquer pessoa com o link' (leitor) e se o link em dados.js está certo."]:[]),...PLANWARN,...PLAN.filter(r=>!todos().some(j=>j.d===r.d&&(j.a===r.t||j.b===r.t))).map(r=>`${r.d} · ${nome(r.t)} · ${r.n}: não há jogo desse time nessa data`)]:[];
-  $("#cart").innerHTML=`${PLANERR&&!editor?'<p class="dica">Os cartões da planilha estão indisponíveis agora.</p>':""}${avisos.length?`<div class="painel">${avisos.slice(0,6).map(esc).join("<br>")}</div>`:""}<p class="dica">${N} amarelos = 1 jogo de suspensão (no mata-mata, ${CFG.amarelosMM}) · 2 amarelos no mesmo jogo = vermelho${CFG.vermelhoSuspende?" · vermelho também suspende":""} · no mata-mata os cartões zeram · só a suspensão por vermelho no último jogo da fase anterior continua</p>
+  $("#cart").innerHTML=`${PLANERR&&!editor?'<p class="dica">Os cartões da planilha estão indisponíveis agora.</p>':""}${avisos.length?`<div class="painel">${avisos.slice(0,6).map(esc).join("<br>")}</div>`:""}<div class="regras"><div><i class="cc A"></i><i class="cc A"></i><i class="cc A"></i> <b>Fase de grupos:</b> 3 amarelos = 1 jogo de suspensão${fimGrupos()?" (fase encerrada: esses amarelos zeraram)":""}.</div><div><i class="cc A"></i><i class="cc A"></i> <b>Mata-mata (quartas e semifinal):</b> 2 amarelos = 1 jogo de suspensão. Quem levar o 2º amarelo na semifinal não joga a final.</div><div><i class="cc V"></i> <b>Vermelho:</b> não joga o jogo seguinte (2 amarelos no mesmo jogo = vermelho). Pena maior vale pelos jogos indicados.</div></div>${fimGrupos()&&fs==="g"?'<p class="dica" style="color:#f5c518">Fase de grupos encerrada: aqui é só histórico. O que vale para o próximo jogo está em Mata-mata.</p>':""}
   <div class="chips">${[["g","Fase de grupos"],["m","Mata-mata"]].map(([k,t])=>`<button data-fc="${k}" class="${fs===k?"on":""}">${t}</button>`).join("")}</div>
   ${sus.length?`<h3 class="sec">Suspensos no próximo jogo</h3>${sus.map(s=>row(s,`<span class="cs S" style="flex:1;text-align:right">${esc(proxTxt(CI,s.t)+s.e)}</span>`)+(s.m?`<div class="lg" style="padding:0 0 2px 38px;margin:0;font-size:15px">${esc(s.m)}</div>`:"")+(s.d?`<div class="lg" style="padding:0 0 6px 38px;margin:0;font-size:15px;color:#7ee08f">${esc(s.d)}</div>`:"")).join("")}`:""}
   ${pend.length?`<h3 class="sec">Pendurados (próximo amarelo suspende)</h3>${pend.map(p=>row(p,`<span class="cy">${p.y}</span>`)).join("")}`:""}
@@ -877,7 +879,7 @@ async function montarPdfTime(c){
   const pl=CI.jog.filter(p=>p.t===c),porJog={};
   pl.forEach(p=>{const k=p.n.toLowerCase();(porJog[k]=porJog[k]||{n:p.n,y:0,r:0,ev:[],g:0,gj:0}); porJog[k].y+=p.y;porJog[k].r+=p.r;porJog[k].ev.push(...(p.ev||[]))});
   const gols={};jog.forEach(j=>parseG(j.a===c?j.g1:j.g2).forEach(o=>{const k=o.n.toLowerCase(),q=(gols[k]=gols[k]||{n:o.n,g:0,gj:0});q.g+=o.g;q.gj++;(porJog[k]=porJog[k]||{n:o.n,y:0,r:0,ev:[]});}));
-  Object.values(porJog).forEach(q=>{const gg=gols[q.n.toLowerCase()];q.g=gg?gg.g:0;q.gj=gg?gg.gj:0;q.ev.sort((a,b)=>a.j.n-b.j.n);q.cj=new Set(q.ev.map(e=>kj(e.j))).size;q.st=stCart(CI,{t:c,n:q.n,y:(pl.filter(p=>p.n.toLowerCase()===q.n.toLowerCase()&&p.f===(CI.jog.some(z=>z.t===c&&z.f==="m")?"m":"g"))[0]||{y:0,f:"g"}).y,f:CI.jog.some(z=>z.t===c&&z.f==="m")?"m":"g"})});
+  Object.values(porJog).forEach(q=>{const gg=gols[q.n.toLowerCase()];q.g=gg?gg.g:0;q.gj=gg?gg.gj:0;q.ev.sort((a,b)=>a.j.n-b.j.n);q.cj=new Set(q.ev.map(e=>kj(e.j))).size});
   const JG=Object.values(porJog).sort((a,b)=>b.g-a.g||(b.y+b.r*2)-(a.y+a.r*2)||a.n.localeCompare(b.n));
   const mc=JG.reduce((a,q)=>(q.y+q.r>(a?a.y+a.r:0)?q:a),null),tA=JG.reduce((a,q)=>a+q.y,0),tV=JG.reduce((a,q)=>a+q.r,0);
   // torneio (comparativo)
@@ -902,7 +904,7 @@ async function montarPdfTime(c){
   const cab=()=>{x.fillStyle=DK;x.fillRect(0,0,PW,np===1?HH:78);
     if(np>1){flagC(x,c,M,16,66,44);txt(x,nome(c).toUpperCase()+" · RELATÓRIO DA SELEÇÃO",M+84,40,{f:"34px Anton",c:"#f5c518",w:760});txt(x,"Copa do Mundo TS Futebol Funcional",PW-M,40,{f:`600 24px ${F}`,c:"#cfe9d6",a:"right"});}
     else{if(IMG.ts){x.save();rr(x,M,16,88,88,12);x.clip();x.drawImage(IMG.ts,M,16,88,88);x.restore()}
-      txt(x,"COPA DO MUNDO · TS FUTEBOL FUNCIONAL",M+108,44,{f:"38px Anton",c:"#f5c518"});txt(x,"Relatório da seleção · jogos, gols, cartões e perfil tático",M+108,86,{f:`600 28px ${F}`,c:"#cfe9d6"});
+      txt(x,"COPA DO MUNDO · TS FUTEBOL FUNCIONAL",M+108,44,{f:"38px Anton",c:"#f5c518"});txt(x,"Relatório da seleção · jogos, gols, artilheiros e cartões",M+108,86,{f:`600 28px ${F}`,c:"#cfe9d6"});
       rr(x,PW-M-210,14,210,92,12);x.fillStyle="#fff";x.fill();if(IMG.cp)x.drawImage(IMG.cp,PW-M-204,18,198,84)}};
   const nova=()=>{if(cv){rodape();pgs.push(cv)}np++;cv=document.createElement("canvas");cv.width=PW;cv.height=PH;x=cv.getContext("2d");const bg=x.createLinearGradient(0,0,0,PH);bg.addColorStop(0,"#cfe6d6");bg.addColorStop(1,"#e7f3ea");x.fillStyle=bg;x.fillRect(0,0,PW,PH);
     if(IMG.ts){x.save();x.globalAlpha=.055;x.beginPath();x.arc(PW/2,PH/2+20,430,0,7);x.clip();x.drawImage(IMG.ts,PW/2-430,PH/2+20-430,860,860);x.restore()}
@@ -919,22 +921,23 @@ async function montarPdfTime(c){
   txt(x,`Grupo ${g} · ${pos}º lugar na fase de grupos`,M+176,y+82,{f:`700 30px ${F}`,c:VD});
   rr(x,PW-M-300,y+8,300,64,32);x.fillStyle=vivo?VD:"#8a8f8c";x.fill();txt(x,vivo?"NA DISPUTA":"ELIMINADA",PW-M-150,y+41,{f:"30px Anton",c:"#fff",a:"center"});
   y+=118;txt(x,sit,M,y-4,{f:`600 25px ${F}`,c:CZ,w:CW});y+=30;
-  // KPIs
-  const K=[["JOGOS",nJ],["V · E · D",`${V}·${E}·${D}`],["GOLS PRÓ",GP],["GOLS CONTRA",GC],["SALDO",(GP-GC>0?"+":"")+(GP-GC)],["APROVEIT.",apr+"%"],["AMARELOS",tA],["VERMELHOS",tV]],kw=(CW-7*12)/8;
-  K.forEach(([k,v],i)=>{const bx=M+i*(kw+12);rr(x,bx,y,kw,98,12);x.fillStyle=i>=6?(i===6?"#fff6d1":"#fde3e5"):"rgba(255,255,255,.8)";x.fill();txt(x,k,bx+kw/2,y+26,{f:`700 20px ${F}`,c:CZ,a:"center"});txt(x,String(v),bx+kw/2,y+66,{f:"44px Anton",c:DK,a:"center",w:kw-8})});
-  y+=116;
-  // --- perfil tático (infográfico: barra do time x média da Copa, com a leitura logo abaixo)
   const cc=(_x,X,Y,cor,w=15,h=21)=>{rr(x,X,Y,w,h,3);x.fillStyle=cor;x.fill()};
+  const fa=fimGrupos()?"m":"g",rec=(n,f)=>CI.jog.find(p=>p.t===c&&p.n.toLowerCase()===n.toLowerCase()&&p.f===f);
+  const stJ=q=>stCart(CI,rec(q.n,fa)||{t:c,n:q.n,y:0,f:fa}),proxT=vivo?proxTxt(CI,c):"";
+  // KPIs (sem cartões)
+  const K=[["JOGOS",nJ],["V · E · D",`${V}·${E}·${D}`],["GOLS PRÓ",GP],["GOLS CONTRA",GC],["SALDO",(GP-GC>0?"+":"")+(GP-GC)],["APROVEIT.",apr+"%"]],kw=(CW-5*12)/6;
+  K.forEach(([k,v],i)=>{const bx=M+i*(kw+12);rr(x,bx,y,kw,98,12);x.fillStyle="rgba(255,255,255,.8)";x.fill();txt(x,k,bx+kw/2,y+26,{f:`700 20px ${F}`,c:CZ,a:"center"});txt(x,String(v),bx+kw/2,y+66,{f:"44px Anton",c:DK,a:"center",w:kw-8})});
+  y+=118;
+  // --- perfil tático (barra do time x média da Copa, com a leitura logo abaixo)
   sec("PERFIL TÁTICO",`barra = a seleção · risca = média das ${ES.length} seleções`);
   const art=Object.values(gols).sort((a,b)=>b.g-a.g)[0],totG=Object.values(gols).reduce((a,o)=>a+o.g,0),csG=G.filter(z=>!z.gc).length;
   const cmp=(v,av,inv)=>Math.abs(v-av)<=av*.15?"na média da Copa":(v>av)!==!!inv?(inv?"pior que a média":"acima da média"):(inv?"melhor que a média":"abaixo da média");
   if(nJ){
     const tn=ES.reduce((a,e)=>a+e.n,0)||1,tAp=100*ES.reduce((a,e)=>a+e.pts,0)/(3*tn),mv=[...G].sort((a,b)=>(b.gp-b.gc)-(a.gp-a.gc))[0],pd=[...G].sort((a,b)=>(a.gp-a.gc)-(b.gp-b.gc))[0];
-    const rkA=rank(e=>pj(e.gp,e.n)),rkD=rank(e=>pj(e.gc,e.n),false),rkP=rank(e=>pj(e.pts,e.n)),rkC=rank(e=>pj(e.ca+e.cv,e.n),false);
+    const rkA=rank(e=>pj(e.gp,e.n)),rkD=rank(e=>pj(e.gc,e.n),false),rkP=rank(e=>pj(e.pts,e.n));
     const M2=[["ATAQUE","gols por jogo",pj(GP,nJ),mt(e=>e.gp),rkA,VD,v=>f1(v),`${GP} gols em ${nJ} jogo${nJ>1?"s":""}, ${cmp(pj(GP,nJ),mt(e=>e.gp))} (${f1(mt(e=>e.gp))}) · ${rkA}º melhor ataque${art?` · artilheiro: ${art.n} (${art.g})`:""}.`],
       ["DEFESA","gols sofridos por jogo",pj(GC,nJ),mt(e=>e.gc),rkD,"#1d4fb8",v=>f1(v),`${GC} gols sofridos, ${cmp(pj(GC,nJ),mt(e=>e.gc),true)} (${f1(mt(e=>e.gc))}) · ${rkD}ª melhor defesa · ${csG?`não sofreu gol em ${csG} de ${nJ} jogo${nJ>1?"s":""}`:"sofreu gol em todos os jogos"}.`],
-      ["APROVEITAMENTO","dos pontos disputados",apr,tAp,rkP,"#7a3fb0",v=>Math.round(v)+"%",`${V} vitória${V!==1?"s":""}, ${E} empate${E!==1?"s":""} e ${D} derrota${D!==1?"s":""} · ${rkP}º melhor aproveitamento · melhor resultado: ${mv.gp}×${mv.gc} (${nome(mv.op)}), pior: ${pd.gp}×${pd.gc} (${nome(pd.op)}).`],
-      ["DISCIPLINA","cartões por jogo",pj(tA+tV,nJ),mt(e=>e.ca+e.cv),rkC,AM,v=>f1(v),`${tA} amarelo${tA!==1?"s":""} e ${tV} vermelho${tV!==1?"s":""}, ${cmp(pj(tA+tV,nJ),mt(e=>e.ca+e.cv),true)} (${f1(mt(e=>e.ca+e.cv))}) · ${rkC}ª seleção mais disciplinada${mc&&mc.y+mc.r>1?` · mais cartões: ${mc.n}`:""}.`]];
+      ["APROVEITAMENTO","dos pontos disputados",apr,tAp,rkP,"#7a3fb0",v=>Math.round(v)+"%",`${V} vitória${V!==1?"s":""}, ${E} empate${E!==1?"s":""} e ${D} derrota${D!==1?"s":""} · ${rkP}º melhor aproveitamento · melhor resultado: ${mv.gp}×${mv.gc} (${nome(mv.op)}), pior: ${pd.gp}×${pd.gc} (${nome(pd.op)}).`]];
     M2.forEach(([k,sub,v,av,rk,cor,fm,tx])=>{const ls=wrap(tx,CW,`600 22px ${F}`);need(90+ls.length*26);const bx=M+300,bw=520,mx=Math.max(v,av,.5)*1.35;
       txt(x,k,M,y+22,{f:"28px Anton",c:DK});txt(x,sub,M,y+52,{f:`600 21px ${F}`,c:CZ});
       rr(x,bx,y+14,bw,34,17);x.fillStyle="#c9dccf";x.fill();if(v>0){rr(x,bx,y+14,Math.max(34,bw*v/mx),34,17);x.fillStyle=cor;x.fill()}
@@ -943,7 +946,6 @@ async function montarPdfTime(c){
       const bom=rk<=Math.ceil(ES.length/3),ruim=rk>ES.length-Math.ceil(ES.length/3);rr(x,PW-M-120,y+8,120,46,23);x.fillStyle=bom?VD:ruim?VM:"#8a8f8c";x.fill();txt(x,rk+"º de "+ES.length,PW-M-60,y+32,{f:"24px Anton",c:"#fff",a:"center"});
       ls.forEach((l,i)=>txt(x,l,M,y+84+i*26,{f:`600 22px ${F}`,c:DK}));y+=90+ls.length*26});
     y+=4;
-    // gols por jogo + leitura
     sec("GOLS POR JOGO","verde = gols pró · vermelho = gols contra · bolinha = resultado");
     const bh=84,mxg=Math.max(3,...G.map(z=>Math.max(z.gp,z.gc))),cw=Math.min(150,CW/G.length);need(bh+140);y+=26;
     G.forEach((z,i)=>{const bx=M+i*cw+cw/2,hp=bh*z.gp/mxg,hc=bh*z.gc/mxg;x.fillStyle=VD;x.fillRect(bx-34,y+bh-hp,30,hp);x.fillStyle=VM;x.fillRect(bx+4,y+bh-hc,30,hc);
@@ -951,74 +953,93 @@ async function montarPdfTime(c){
       txt(x,nome(z.op).toUpperCase(),bx,y+bh+20,{f:`700 20px ${F}`,c:DK,a:"center",w:cw-6});txt(x,z.j.d,bx,y+bh+42,{f:`600 19px ${F}`,c:CZ,a:"center"});
       x.beginPath();x.arc(bx,y+bh+68,13,0,7);x.fillStyle=z.r==="V"?VD:z.r==="D"?VM:"#8a8f8c";x.fill();txt(x,z.r,bx,y+bh+69,{f:"17px Anton",c:"#fff",a:"center"})});
     x.fillStyle="#9fb6a7";x.fillRect(M,y+bh,CW,2);y+=bh+88;
-    const ult=G.slice(-5).map(z=>z.r).join(" · "),tg=`Últimos jogos: ${ult} · ${GP} gols a favor e ${GC} contra (saldo ${GP-GC>0?"+":""}${GP-GC}).`;
-    txt(x,tg,M,y,{f:`600 22px ${F}`,c:DK,w:CW});y+=36;
-    // artilheiros (barras) x cartões (ícones) + leitura
-    const hw=(CW-30)/2,top5=Object.values(gols).sort((a,b)=>b.g-a.g).slice(0,4),cart5=JG.filter(q=>q.y+q.r>0).sort((a,b)=>(+!!b.st)-(+!!a.st)||(b.r*2+b.y)-(a.r*2+a.y)).slice(0,4),nr=Math.max(1,top5.length,cart5.length);
-    need(54+nr*40+70);const y0=y;
-    x.fillStyle=VD;x.fillRect(M,y+4,8,34);txt(x,"ARTILHEIROS",M+22,y+22,{f:"30px Anton",c:DK});
-    x.fillStyle=AM;x.fillRect(M+hw+30,y+4,8,34);txt(x,vivo?"PENDURADOS E CARTÕES":"MAIS CARTÕES",M+hw+52,y+22,{f:"30px Anton",c:DK,w:hw-30});y+=54;
-    const mg=Math.max(1,...top5.map(o=>o.g));
-    top5.forEach((o,i)=>{const yy=y+i*40;txt(x,o.n.toUpperCase(),M,yy+20,{f:`700 24px ${F}`,c:DK,w:190});rr(x,M+200,yy+8,hw-250,24,12);x.fillStyle="#c9dccf";x.fill();
-      rr(x,M+200,yy+8,Math.max(24,(hw-250)*o.g/mg),24,12);x.fillStyle=VD;x.fill();txt(x,String(o.g),M+hw-12,yy+20,{f:"30px Anton",c:VD,a:"right"})});
-    if(!top5.length)txt(x,"Nenhum gol lançado.",M,y+20,{f:`600 22px ${F}`,c:CZ});
-    cart5.forEach((q,i)=>{const yy=y+i*40,X0=M+hw+30;txt(x,q.n.toUpperCase(),X0,yy+20,{f:`700 24px ${F}`,c:DK,w:200});
-      for(let a=0;a<Math.min(q.y,6);a++)cc(x,X0+220+a*22,yy+9,"#f5c518");for(let r=0;r<q.r;r++)cc(x,X0+220+Math.min(q.y,6)*22+r*22+4,yy+9,"#e5202e");
-      if(q.st)txt(x,q.st==="S"?"SUSPENSO":"PENDURADO",X0+hw,yy+20,{f:"20px Anton",c:q.st==="S"?VM:AM,a:"right"})});
-    if(!cart5.length)txt(x,"Sem cartões.",M+hw+30,y+20,{f:`600 22px ${F}`,c:CZ});
-    y+=nr*40+8;
-    const tl=wrap(`${totG} gol${totG!==1?"s":""} de ${Object.keys(gols).length} jogador${Object.keys(gols).length!==1?"es":""}${art&&totG?` · ${art.n} fez ${Math.round(100*art.g/totG)}% dos gols`:""}.`,hw,`600 21px ${F}`),
-      tr=wrap(vivo?`Suspensos e pendurados de hoje em destaque. Detalhe por jogo na próxima página.`:`Seleção eliminada: histórico completo, do maior para o menor, na próxima página.`,hw-10,`600 21px ${F}`);
-    tl.forEach((l,i)=>txt(x,l,M,y+12+i*24,{f:`600 21px ${F}`,c:DK}));tr.forEach((l,i)=>txt(x,l,M+hw+30,y+12+i*24,{f:`600 21px ${F}`,c:DK}));
-    y+=Math.max(tl.length,tr.length)*24+16;
+    txt(x,`Últimos jogos: ${G.slice(-5).map(z=>z.r).join(" · ")} · ${GP} gols a favor e ${GC} contra (saldo ${GP-GC>0?"+":""}${GP-GC}).`,M,y,{f:`600 22px ${F}`,c:DK,w:CW});y+=40;
   }else{need(60);txt(x,"Ainda não há jogos disputados para analisar.",M,y+24,{f:`600 24px ${F}`,c:CZ});y+=60}
-  // --- jogos (tabela inteira numa página só)
+  // --- artilheiros da seleção (lista completa)
+  const SC=Object.values(gols).sort((a,b)=>b.g-a.g||a.n.localeCompare(b.n));
+  sec("ARTILHEIROS DA SELEÇÃO",SC.length?`${totG} gol${totG!==1?"s":""} de ${SC.length} jogador${SC.length!==1?"es":""}`:"");
+  if(SC.length){const two=SC.length>4,per=two?Math.ceil(SC.length/2):SC.length,hw=two?(CW-30)/2:CW,mg=SC[0].g;need(per*42+60);
+    SC.forEach((o,i)=>{const col=two&&i>=per?1:0,r=i%per,X0=M+col*(hw+30),yy=y+r*42,nw=two?190:260,bx=X0+nw+10,bw=hw-nw-10-160;
+      txt(x,o.n.toUpperCase(),X0,yy+20,{f:`700 25px ${F}`,c:DK,w:nw-8});rr(x,bx,yy+7,bw,26,13);x.fillStyle="#c9dccf";x.fill();rr(x,bx,yy+7,Math.max(26,bw*o.g/mg),26,13);x.fillStyle=VD;x.fill();
+      txt(x,String(o.g),X0+hw-110,yy+20,{f:"32px Anton",c:VD,a:"right"});txt(x,`em ${o.gj} jogo${o.gj>1?"s":""}`,X0+hw,yy+21,{f:`600 20px ${F}`,c:CZ,a:"right"})});
+    y+=per*42+6;txt(x,`${SC[0].n} lidera com ${SC[0].g} gol${SC[0].g>1?"s":""} (${Math.round(100*SC[0].g/totG)}% dos gols da seleção).`,M,y+10,{f:`600 22px ${F}`,c:DK,w:CW});y+=36}
+  else{need(50);txt(x,"Nenhum gol lançado ainda.",M,y+14,{f:`600 24px ${F}`,c:CZ});y+=44}
+  // --- jogo a jogo (placar e gols; cartões ficam na seção própria)
   if(np===1)nova();
   const th=cs=>{x.fillStyle=DK;x.fillRect(M,y,CW,40);let X=M+8;cs.forEach(([k,w])=>{if(w>0)txt(x,k,X,y+21,{f:"21px Anton",c:"#f5c518"});X+=w});y+=40};
-  const evG={};CI.jog.filter(p=>p.t===c).forEach(p=>(p.ev||[]).forEach(e=>{const k=kj(e.j),o=(evG[k]=evG[k]||{A:[],V:[]});o[e.c].push(p.n+(e.n>1?" ×"+e.n:"")+(e.seg?" (2º am.)":""))}));
-  const cols=[["DATA",100],["ADVERSÁRIO",250],["PLACAR",190],["GOLS DA SELEÇÃO",300],["CARTÕES NO JOGO",CW-100-250-190-300]];
-  const fc=`600 22px ${F}`,LH=26;
-  const rowsJ=meus.map(j=>{const casa=j.a===c,op=casa?j.b:j.a,z=G.find(q=>kj(q.j)===kj(j)),gt=z&&z.gm?parseG(z.gm).map(o=>o.n+(o.g>1?" ×"+o.g:"")).join(", "):(z?"—":""),ev=evG[kj(j)]||{A:[],V:[]};
-    x.font=fc;const lg=wrap(gt,cols[3][1]-14,fc),la=ev.A.length?wrap(ev.A.join(", "),cols[4][1]-34,fc):[],lv=ev.V.length?wrap(ev.V.join(", "),cols[4][1]-34,fc):[];
-    return{j,op,z,lg,la,lv,hh:Math.max(64,Math.max(lg.length,la.length+lv.length,1)*LH+22),opN:op?nome(op):(casa?j.lb:j.la)}});
+  const cols=[["DATA",120],["ADVERSÁRIO",290],["PLACAR",210],["GOLS DA SELEÇÃO",CW-620]],fc=`600 23px ${F}`,LH=27;
+  const rowsJ=meus.map(j=>{const casa=j.a===c,op=casa?j.b:j.a,z=G.find(q=>kj(q.j)===kj(j)),gt=z&&z.gm?parseG(z.gm).map(o=>o.n+(o.g>1?" ×"+o.g:"")).join(", "):(z?"—":"");
+    x.font=fc;const lg=wrap(gt,cols[3][1]-14,fc);return{j,op,z,lg,hh:Math.max(64,lg.length*LH+24),opN:op?nome(op):(casa?j.lb:j.la)}});
   const totJ=40+rowsJ.reduce((a,r)=>a+r.hh,0);
-  sec("JOGO A JOGO","gols e cartões de cada partida");need(totJ+10);th(cols);
+  sec("JOGO A JOGO","placar e autores dos gols");need(totJ+10);th(cols);
   rowsJ.forEach((r,i)=>{const{j,z,hh}=r;if(i%2===0){x.fillStyle="rgba(255,255,255,.62)";x.fillRect(M,y,CW,hh)}let X=M+8,my=y+hh/2;
     txt(x,j.d,X,my-10,{f:`700 24px ${F}`,c:DK});txt(x,(j.k==="m"?j.fase:"Grupos")+(j.h?" · "+j.h:""),X,my+16,{f:`600 18px ${F}`,c:CZ,w:cols[0][1]-10});X+=cols[0][1];
     if(r.op)flagC(x,r.op,X,my-17,52,34);txt(x,r.opN.toUpperCase(),X+(r.op?64:0),my,{f:`700 26px ${F}`,c:DK,w:cols[1][1]-(r.op?76:12)});X+=cols[1][1];
     if(z){rr(x,X,my-24,150,48,24);x.fillStyle=z.r==="V"?VD:z.r==="D"?VM:"#8a8f8c";x.fill();txt(x,`${z.gp} × ${z.gc}`,X+75,my+1,{f:"30px Anton",c:"#fff",a:"center"});if(z.pen)txt(x,z.pen.trim().replace(/[()]/g,""),X+75,my+34,{f:`600 17px ${F}`,c:CZ,a:"center",w:180})}
     else txt(x,"a jogar",X,my,{f:`700 24px ${F}`,c:CZ});X+=cols[2][1];
-    r.lg.forEach((t,q)=>txt(x,t,X,y+22+q*LH,{f:fc,c:DK}));if(!r.lg.length&&z)txt(x,"—",X,y+22,{f:fc,c:CZ});X+=cols[3][1];
-    let ly=y+22;r.la.forEach((t,q)=>{if(!q)cc(x,X,ly-10,"#f5c518",15,20);txt(x,t,X+24,ly,{f:fc,c:DK});ly+=LH});r.lv.forEach((t,q)=>{if(!q)cc(x,X,ly-10,"#e5202e",15,20);txt(x,t,X+24,ly,{f:fc,c:VM});ly+=LH});
-    if(z&&!r.la.length&&!r.lv.length)txt(x,"sem cartões",X,y+22,{f:fc,c:CZ});
+    r.lg.forEach((t,q)=>txt(x,t,X,my-(r.lg.length-1)*LH/2+q*LH,{f:fc,c:DK}));if(!r.lg.length&&z)txt(x,"—",X,my,{f:fc,c:CZ});
     y+=hh;x.fillStyle="#9fb6a7";x.fillRect(M,y,CW,1)});
   y+=26;
-  // --- jogadores com cartão: uma coluna para a fase de grupos, outra para o mata-mata, e status
-  const cw1=(CW-250-160)/2,c2=[["JOGADOR",250],["FASE DE GRUPOS",cw1],["MATA-MATA",cw1],["STATUS",160]];
-  const JC=JG.filter(q=>q.y+q.r>0).sort((a,b)=>(vivo?(+!!b.st)-(+!!a.st):0)||(b.y+b.r)-(a.y+a.r)||b.r-a.r||a.n.localeCompare(b.n));
-  const lay=(evs,w)=>{x.font=`700 20px ${F}`;let X=0,ln=0;const pos=evs.map(e=>{const t=`${e.j.a===c?e.j.b:e.j.a} ${e.j.d}${e.n>1?" ×"+e.n:""}`,cw=28+x.measureText(t).width+14;if(X+cw>w-8&&X>0){ln++;X=0}const o={e,t,X,ln};X+=cw;return o});return{pos,n:evs.length?ln+1:1}};
-  const rowsP=JC.map(q=>{const a=lay(q.ev.filter(e=>e.j.k!=="m"),cw1),b=lay(q.ev.filter(e=>e.j.k==="m"),cw1);return{q,a,b,hh:Math.max(56,Math.max(a.n,b.n)*34+18)}});
-  if(JC.length){const totP=40+rowsP.reduce((a,r)=>a+r.hh,0)+70;
-    if(y+totP>PH-FH-24&&totP<PH-FH-24-106)nova();need(170);
-    sec(vivo?"PENDURADOS E CARTÕES":"HISTÓRICO DE CARTÕES",(vivo?"suspensos e pendurados primeiro · ":"do jogador com mais cartões para o que menos teve · ")+JC.length+" jogador"+(JC.length>1?"es":""));th(c2);
-    rowsP.forEach((r,i)=>{const{q,a,b,hh}=r;if(y+hh>PH-FH-24){nova();th(c2)}if(i%2===0){x.fillStyle="rgba(255,255,255,.62)";x.fillRect(M,y,CW,hh)}let X=M+8,my=y+hh/2;
-      txt(x,q.n.toUpperCase()+(mc&&q===mc&&q.y+q.r>1?" ★":""),X,my-9,{f:`700 26px ${F}`,c:DK,w:c2[0][1]-14});
-      for(let k=0;k<Math.min(q.y,5);k++)cc(x,X+k*20,my+8,"#f5c518",13,18);for(let v=0;v<q.r;v++)cc(x,X+Math.min(q.y,5)*20+v*20,my+8,"#e5202e",13,18);X+=c2[0][1];
-      [a,b].forEach((col,ci)=>{col.pos.forEach(o=>{const px=X+o.X,py=y+28+o.ln*34;cc(x,px,py-10,o.e.c==="A"?"#f5c518":"#e5202e",15,20);txt(x,o.t,px+22,py,{f:`700 20px ${F}`,c:DK})});if(!col.pos.length)txt(x,"—",X+4,y+28,{f:`600 22px ${F}`,c:CZ});X+=c2[ci+1][1]});
-      const stt=!vivo?"ELIMINADO":q.st==="S"?"SUSPENSO":q.st==="P"?"PENDURADO":"LIVRE";txt(x,stt,X,my,{f:"22px Anton",c:stt==="SUSPENSO"?VM:stt==="PENDURADO"?"#a77c00":stt==="LIVRE"?VD:CZ});
+  // --- cartões da fase atual (mata-mata): o que vale para o próximo jogo
+  const faNome=fa==="m"?"MATA-MATA":"FASE DE GRUPOS",NAt=limAm(fa),isFa=e=>(fa==="m")===(e.j.k==="m");
+  const lay=(evs,w)=>{x.font=`700 20px ${F}`;let X=0,ln=0;const pos=evs.map(e=>{const t=`${e.j.a===c?e.j.b:e.j.a} ${e.j.d}${e.n>1?" ×"+e.n:""}`,wd=28+x.measureText(t).width+14;if(X+wd>w-8&&X>0){ln++;X=0}const o={e,t,X,ln};X+=wd;return o});return{pos,n:evs.length?ln+1:1}};
+  const chips=(col,X,y0)=>col.pos.forEach(o=>{const px=X+o.X,py=y0+28+o.ln*34;cc(x,px,py-10,o.e.c==="A"?"#f5c518":"#e5202e",15,20);txt(x,o.t,px+22,py,{f:`700 20px ${F}`,c:DK})});
+  need(300);
+  sec(`CARTÕES NO ${faNome}`,vivo?`situação para o próximo jogo${proxT?" · "+proxT:""}`:"seleção eliminada · só histórico");
+  // regras (curtas e claras)
+  const reg=[[["#f5c518","#f5c518","#f5c518"],`FASE DE GRUPOS: 3 amarelos = 1 jogo de suspensão.${fa==="m"?" Fase encerrada: esses amarelos já zeraram.":""}`],
+    [["#f5c518","#f5c518"],`MATA-MATA (quartas e semifinal): 2 amarelos = 1 jogo de suspensão. Quem levar o 2º amarelo na semifinal não joga a final.`],
+    [["#e5202e"],`VERMELHO: não joga o jogo seguinte (2 amarelos no mesmo jogo = vermelho). Pena maior vale pelo número de jogos indicado.`]];
+  const rl=reg.map(([ic,t])=>wrap(t,CW-190,`600 22px ${F}`)),rh=rl.reduce((a,l)=>a+Math.max(36,l.length*26+10),0)+16;need(rh+10);
+  rr(x,M,y,CW,rh,12);x.fillStyle="rgba(255,255,255,.8)";x.fill();let ry=y+10;
+  reg.forEach(([ic,t],i)=>{const h=Math.max(36,rl[i].length*26+10);ic.forEach((cor,k)=>cc(x,M+16+k*22,ry+h/2-10,cor,15,20));rl[i].forEach((l,q)=>txt(x,l,M+16+3*22+14,ry+h/2-(rl[i].length-1)*13+q*26,{f:`600 22px ${F}`,c:DK}));ry+=h});
+  y+=rh+14;
+  // suspensos no próximo jogo (com o motivo)
+  if(vivo){const sl=(CI.susp[c]||[]).map(n=>{const r=CI.hist.find(h=>h.t===c&&h.n===n&&h.sv.some(v=>v.j.n===CI.prox[c]));if(!r)return{n,t:"suspensão em curso"};const mot=r.tipo==="V"?(r.seg?"Vermelho (2º amarelo)":"Vermelho"):"Amarelos acumulados",ix=r.sv.findIndex(v=>v.j.n===CI.prox[c])+1;
+      return{n,t:`${mot} em ${r.orig.d} × ${nome(r.orig.a===c?r.orig.b:r.orig.a)}${r.jogos>1?` · pena de ${r.jogos} jogos (este é o ${ix}º)`:""}`}});
+    const hh=sl.length?sl.reduce((a,s)=>a+Math.max(44,wrap(s.t,CW-420,`600 22px ${F}`).length*26+14),0)+54:62;need(hh+10);
+    rr(x,M,y,CW,hh,12);x.fillStyle=sl.length?"rgba(253,227,229,.92)":"rgba(220,242,226,.92)";x.fill();
+    txt(x,sl.length?"SUSPENSOS NO PRÓXIMO JOGO"+(proxT?" · "+proxT:""):"NINGUÉM SUSPENSO PARA O PRÓXIMO JOGO",M+18,y+28,{f:"26px Anton",c:sl.length?VM:VD,w:CW-36});
+    let sy=y+54;sl.forEach(s=>{const ls=wrap(s.t,CW-420,`600 22px ${F}`),h=Math.max(44,ls.length*26+14);cc(x,M+18,sy+h/2-10,"#e5202e",15,20);txt(x,s.n.toUpperCase(),M+46,sy+h/2,{f:`700 26px ${F}`,c:DK,w:300});ls.forEach((l,q)=>txt(x,l,M+380,sy+h/2-(ls.length-1)*13+q*26,{f:`600 22px ${F}`,c:DK}));sy+=h});
+    y+=hh+14}
+  // tabela da fase atual: JOGADOR | CARTÕES | STATUS
+  const JA=JG.filter(q=>q.ev.some(isFa)).sort((a,b)=>{const o={S:0,P:1,"":2};return o[stJ(a)]-o[stJ(b)]||b.ev.filter(isFa).length-a.ev.filter(isFa).length||a.n.localeCompare(b.n)});
+  const cwA=CW-250-330,cA=[["JOGADOR",250],["CARTÕES NO "+faNome+" (adversário e data)",cwA],["STATUS PARA O PRÓXIMO JOGO",330]];
+  if(!JA.length){need(60);txt(x,`Nenhum cartão no ${faNome.toLowerCase()} até agora.`,M,y+20,{f:`700 26px ${F}`,c:VD,w:CW});y+=56}
+  else{const rowsA=JA.map(q=>{const col=lay(q.ev.filter(isFa).sort((a,b)=>a.j.n-b.j.n),cwA);return{q,col,hh:Math.max(70,col.n*34+22)}}),totA=40+rowsA.reduce((a,r)=>a+r.hh,0);
+    if(y+totA>PH-FH-24&&totA<PH-FH-24-106)nova();need(170);th(cA);
+    rowsA.forEach((r,i)=>{const{q,col,hh}=r;if(y+hh>PH-FH-24){nova();th(cA)}if(i%2===0){x.fillStyle="rgba(255,255,255,.62)";x.fillRect(M,y,CW,hh)}let X=M+8,my=y+hh/2;
+      const evs=q.ev.filter(isFa),na=evs.filter(e=>e.c==="A").reduce((a,e)=>a+e.n,0),nv=evs.filter(e=>e.c==="V").reduce((a,e)=>a+e.n,0);
+      txt(x,q.n.toUpperCase(),X,my-10,{f:`700 26px ${F}`,c:DK,w:236});txt(x,[na?na+" amarelo"+(na>1?"s":""):"",nv?nv+" vermelho"+(nv>1?"s":""):""].filter(Boolean).join(" · "),X,my+16,{f:`600 19px ${F}`,c:CZ,w:236});X+=250;
+      chips(col,X,y);X+=cwA;
+      const st=stJ(q),lab=!vivo?"ELIMINADO":st==="S"?"SUSPENSO":st==="P"?"PENDURADO":"LIVRE",sub=!vivo?"seleção fora da Copa":st==="S"?"não joga "+proxT:st==="P"?`${NAt-1} amarelo: mais 1 = suspenso`.replace(String(NAt-1)+" amarelo","1 amarelo"):"pode jogar",cor=lab==="SUSPENSO"?VM:lab==="PENDURADO"?"#a77c00":lab==="LIVRE"?VD:CZ;
+      rr(x,X-4,my-34,314,68,12);x.fillStyle=lab==="SUSPENSO"?"rgba(253,227,229,.95)":lab==="PENDURADO"?"rgba(255,243,196,.95)":"rgba(255,255,255,.6)";x.fill();
+      txt(x,lab,X+8,my-12,{f:"26px Anton",c:cor});wrap(sub,296,`600 19px ${F}`).slice(0,2).forEach((l,q2)=>txt(x,l,X+8,my+12+q2*21,{f:`600 19px ${F}`,c:DK}));
       y+=hh;x.fillStyle="#9fb6a7";x.fillRect(M,y,CW,1)});
     y+=20}
-  // --- punições
+  // --- por último: histórico da fase de grupos (já encerrada)
+  if(fa==="m"){
+    const JH=JG.filter(q=>q.ev.some(e=>e.j.k!=="m")).sort((a,b)=>{const t=q=>q.ev.filter(e=>e.j.k!=="m").reduce((s,e)=>s+(e.c==="V"?2:1)*e.n,0);return t(b)-t(a)||a.n.localeCompare(b.n)});
+    nova();sec("HISTÓRICO · FASE DE GRUPOS","fase encerrada · só para consulta · não vale para o mata-mata");
+    rr(x,M,y,CW,56,12);x.fillStyle="rgba(255,255,255,.8)";x.fill();txt(x,"Os amarelos da fase de grupos zeraram ao entrar no mata-mata. Lista do jogador com mais cartões para o que menos teve.",M+18,y+28,{f:`600 22px ${F}`,c:DK,w:CW-36});y+=72;
+    const cwH=CW-250-250,cH=[["JOGADOR",250],["CARTÕES NA FASE DE GRUPOS (adversário e data)",cwH],["TOTAL",250]];
+    if(!JH.length){need(50);txt(x,"Nenhum cartão na fase de grupos.",M,y+14,{f:`600 24px ${F}`,c:CZ});y+=44}
+    else{const rowsH=JH.map(q=>{const col=lay(q.ev.filter(e=>e.j.k!=="m").sort((a,b)=>a.j.n-b.j.n),cwH);return{q,col,hh:Math.max(56,col.n*34+18)}});th(cH);
+      rowsH.forEach((r,i)=>{const{q,col,hh}=r;if(y+hh>PH-FH-24){nova();th(cH)}if(i%2===0){x.fillStyle="rgba(255,255,255,.62)";x.fillRect(M,y,CW,hh)}let X=M+8,my=y+hh/2;
+        const evs=q.ev.filter(e=>e.j.k!=="m"),na=evs.filter(e=>e.c==="A").reduce((a,e)=>a+e.n,0),nv=evs.filter(e=>e.c==="V").reduce((a,e)=>a+e.n,0);
+        txt(x,q.n.toUpperCase(),X,my,{f:`700 26px ${F}`,c:DK,w:236});X+=250;chips(col,X,y);X+=cwH;
+        txt(x,[na?na+" amarelo"+(na>1?"s":""):"",nv?nv+" vermelho"+(nv>1?"s":""):""].filter(Boolean).join(" · "),X,my,{f:`700 22px ${F}`,c:nv?VM:"#a77c00",w:240});
+        y+=hh;x.fillStyle="#9fb6a7";x.fillRect(M,y,CW,1)});y+=20}
+  }
+  // --- suspensões registradas (todas as fases)
   const HP=CI.hist.filter(h=>h.t===c);
-  if(HP.length){if(y+80>PH-FH-24)nova();sec("PUNIÇÕES","registro mesmo depois de cumprida");
+  if(HP.length){need(140);sec("SUSPENSÕES REGISTRADAS","fica registrado mesmo depois de cumprida");
     HP.forEach(r=>{const fe=r.sv.filter(v=>v.feito).length,fora=r.resta>0&&!r.zerada&&CI.prox[r.t]==null,st=r.zerada?"ZERADA":fora?"ELIMINADA":fe>=r.jogos?"CUMPRIDA":fe>0?"EM CURSO":"A CUMPRIR";
       const mot=r.tipo==="V"?(r.seg?"Vermelho (2º amarelo)":"Vermelho"):(limAm(r.orig.k==="m"?"m":"g")+"º amarelo"),
-      tx=`${mot} em ${r.orig.d} × ${nome(r.orig.a===c?r.orig.b:r.orig.a)} · ${r.jogos} jogo${r.jogos>1?"s":""} de pena`+(r.sv.length?" · "+r.sv.map((v,i)=>`${i+1}º ${v.feito?"cumprido":"a cumprir"} ${v.j.d}`).join(" · "):"")+(r.zerada?" · amarelos zeram no mata-mata":"");
+      tx=`${mot} em ${r.orig.d} × ${nome(r.orig.a===c?r.orig.b:r.orig.a)} (${r.orig.k==="m"?"mata-mata":"fase de grupos"}) · ${r.jogos} jogo${r.jogos>1?"s":""} de pena`+(r.sv.length?" · "+r.sv.map((v,i)=>`${i+1}º ${v.feito?"cumprido":"a cumprir"} ${v.j.d}`).join(" · "):"")+(r.zerada?" · amarelos zeram no mata-mata":"");
       const ls=wrap(tx,CW-420,`600 22px ${F}`),hh=Math.max(52,ls.length*26+18);need(hh+6);rr(x,M,y,CW,hh,10);x.fillStyle="rgba(255,255,255,.78)";x.fill();
-      cc(x,M+14,y+hh/2-11,r.tipo==="V"?"#e5202e":"#f5c518");txt(x,r.n.toUpperCase(),M+42,y+hh/2,{f:`700 25px ${F}`,c:DK,w:230});ls.forEach((l,i)=>txt(x,l,M+290,y+17+i*26,{f:`600 22px ${F}`,c:DK}));
+      cc(x,M+14,y+hh/2-11,r.tipo==="V"?"#e5202e":"#f5c518");txt(x,r.n.toUpperCase(),M+42,y+hh/2,{f:`700 25px ${F}`,c:DK,w:230});ls.forEach((l,i)=>txt(x,l,M+290,y+hh/2-(ls.length-1)*13+i*26,{f:`600 22px ${F}`,c:DK}));
       rr(x,PW-M-130,y+hh/2-19,120,38,19);x.fillStyle=st==="CUMPRIDA"||st==="ZERADA"||st==="ELIMINADA"?VD:VM;x.fill();txt(x,st,PW-M-70,y+hh/2+1,{f:"20px Anton",c:"#fff",a:"center"});y+=hh+6})}
-  y+=10;need(40);
-  txt(x,"Amarelo e vermelho = cartões · 2 amarelos no mesmo jogo = vermelho · "+CFG.amarelos+" amarelos suspendem na fase de grupos, "+CFG.amarelosMM+" no mata-mata (amarelos zeram na fase seguinte).",M,y+14,{f:`600 21px ${F}`,c:CZ,w:CW});
   rodape();pgs.push(cv);
   return {pgs,bytes:pdfDeJpegs(pgs.map(jpegBytes),PW,PH)};
 }

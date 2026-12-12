@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#04130a">
-<link rel="icon" href="img/logo.jpg">
+<link rel="icon" href="img/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Copa TS"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Copa do Mundo – Casa Esportiva | TS Futebol Funcional</title>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -126,6 +130,10 @@ input.tx{flex:1;min-width:0}.jr>input.tx{width:100%}.chk{color:#ffe9a0;font-size
 .tor,.ac{background:rgba(255,255,255,.07);border-radius:10px;padding:8px 10px;margin-bottom:6px}.tn,.ac-t{font-size:18px;text-transform:uppercase;font-weight:700}.tb{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:6px 0;background:#222}.tb i{display:block}.t1{background:#1fb84a}.tX{background:#9fb3a3}.t2{background:#f5c518}.tl{display:flex;justify-content:space-between;font-size:14px;color:var(--mut)}.ac div+div{font-size:16px;color:#cfe9d6}
 .rk{display:flex;gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,.12);font-size:19px}.rk b{flex:1}.rk em{font:400 20px Anton;font-style:normal;color:var(--ouro)}
 footer{text-align:center;color:var(--mut);font-size:15px;margin-top:24px}
+#pwa{position:fixed;left:10px;right:10px;bottom:10px;z-index:60;display:flex;gap:10px;align-items:center;max-width:520px;margin:0 auto;background:linear-gradient(#0a2a16,#06112a);border:2px solid var(--ouro);border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+#pwa[hidden]{display:none}#pwa img{width:46px;height:46px;border-radius:11px;flex:none}#pwa div{flex:1;line-height:1.2;font-size:16px}#pwa b{display:block;font:400 20px Anton;color:var(--ouro);letter-spacing:.3px}
+#pwa button{border:0;border-radius:10px;padding:9px 14px;font:400 18px Anton;cursor:pointer}#pwa .ok{background:var(--ouro);color:#06240f}#pwa .nao{background:transparent;color:var(--mut);padding:6px 8px;font-size:22px}
+.passos{margin:8px 0 0 20px;font-size:18px;line-height:1.45}.passos li{margin:6px 0}#pwaLink{color:var(--ouro);font-weight:700}
 @media(max-width:420px){.jogo .eq{font-size:17px}.eq-t img{width:26px;height:18px;margin-right:5px}td{font-size:18px}.stats div{font-size:18px}}
 </style>
 </head>
@@ -164,8 +172,9 @@ footer{text-align:center;color:var(--mut);font-size:15px;margin-top:24px}
 
 <section id="s-sel" hidden><p class="dica" id="selDica"></p><div id="sel" class="sel"></div></section>
 
+<div id="pwa" hidden><img src="img/icon-192.png" alt=""><div><b>Instale o app da Copa</b>Atalho na tela inicial: abre direto, sem digitar o endereço.</div><button class="ok" id="pwaOk">Instalar</button><button class="nao" id="pwaNao" aria-label="Agora não">×</button></div>
 <a class="cta" href="https://wa.me/557536260318?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20Copa%20TS%20e%20quero%20um%20or%C3%A7amento%20de%20reparo%20de%20notebook." target="_blank" rel="noopener"><b>Notebook com problema?</b><span>A Compusist conserta. Peça seu orçamento pelo WhatsApp: (75) 3626-0318</span></a>
-<footer>Desempate: pontos, saldo de gols, gols marcados, confronto direto, sorteio. <small style="opacity:.55">v2.0.1</small>
+<footer><p id="pwaLinkP" hidden style="margin-bottom:8px"><a href="#" id="pwaLink">📲 Instalar o app no celular</a></p>Desempate: pontos, saldo de gols, gols marcados, confronto direto, sorteio. <small style="opacity:.55">v2.1.0</small>
 <div class="dev"><small>Desenvolvido por</small><a href="https://www.compusist.com.br" target="_blank" rel="noopener"><img src="img/compusist.png" alt="Compusist – Reparo de Notebook"></a><a href="https://instagram.com/compusist.fsa" target="_blank" rel="noopener">@compusist.fsa</a> · <a href="https://wa.me/557536260318" target="_blank" rel="noopener">WhatsApp (75) 3626-0318</a> · <a href="https://wa.me/5575998219842" target="_blank" rel="noopener">(75) 99821-9842</a></div></footer>
 </div>
 
@@ -407,7 +416,8 @@ function renderMM(){
   const fases=[...new Set(L.map(j=>j.fase))].map((f,i)=>({f,i,jj:L.filter(j=>j.fase===f)}));
   fases.sort((a,b)=>(+a.jj.every(jogou))-(+b.jj.every(jogou))||a.i-b.i);   // fase em andamento primeiro; fases já encerradas no fim
   fases.forEach(({f,jj})=>{h+=`<h3 class="sec">${esc(f)} · ${esc(jj[0].d)}</h3>`+(editor?"":`<button class="add" data-sh="mm" data-d="${esc(f)}">Compartilhar ${esc(f.toLowerCase())}</button>`)+jj.map(j=>linhaJogo(j,CI)).join("")});
-  $("#mm").innerHTML=h;
+  const fj=finalJogo(),cpn=campeaoDe(),btns=editor?"":`<button class="add" data-sh="chave">Compartilhar chaveamento do mata-mata</button>`+(fj?`<button class="add" data-sh="final">${cpn?"Compartilhar o campeão e a trajetória":"Compartilhar o caminho dos finalistas até a final"}</button>`:"");
+  $("#mm").innerHTML=btns+h;
 }
 const evLinhas=(p,t)=>(p.ev||[]).slice().sort((a,b)=>a.j.n-b.j.n).map(e=>{const op=e.j.a===t?e.j.b:e.j.a;return `<div class="ev"><i class="cc ${e.c}"></i>${e.c==="A"?"Amarelo":"Vermelho"}${e.n>1?" ×"+e.n:""}${e.seg?" (2º amarelo)":""} · ${esc(e.j.d)} × ${esc(op?nome(op):"?")}${e.j.k==="m"?" · "+esc(e.j.fase):""}</div>`}).join("");
 let fTime="";
@@ -493,6 +503,7 @@ function abrir(c){
   $("#sheet").innerHTML=`${(S.fotosTimes||{})[c]?`<img class="fotoT" src="${esc(S.fotosTimes[c])}" alt="" onerror="this.remove()">`:""}<div class="sh-top">${flag(c)}<div><h4>${nome(c)}</h4><small>Grupo ${g} · ${i+1}º lugar</small></div><button id="fechar">Fechar</button></div>
   <div class="stats">${[["PTS",x.pts],["J",x.j],["V",x.v],["E",x.e],["D",x.d],["GP",x.gp],["GC",x.gc],["SG",sg(x)]].map(([k,v])=>`<div><small>${k}</small>${v}</div>`).join("")}</div>
   <button class="add" data-sh="time" data-d="${c}">Compartilhar tela do time</button>
+  <button class="add" data-sh="traj" data-d="${c}">Compartilhar trajetória na Copa</button>
   <button class="add" data-pdf="${c}" style="background:#1d4fb8">📄 Relatório PDF da seleção (cartões, gols, perfil tático)</button>
   <h5>Jogos</h5>${jl||'<p class="vazio-msg">Sem jogos.</p>'}
   ${as.length?`<h5>Artilheiros</h5>${as.map(a=>`<div class="lj" data-jog="${esc(a.n)}" data-jt="${a.t}" role="button" tabindex="0"><span style="flex:1">${esc(a.n)}</span><span class="pl">${a.g} gol${a.g>1?"s":""}</span></div>`).join("")}`:""}
@@ -675,6 +686,85 @@ function cMM(x,y,d){
   [...new Set(L.map(j=>j.fase))].forEach(f=>{const jj=L.filter(j=>j.fase===f);txt(x,f.toUpperCase()+" · "+jj[0].d,40,y+22,{f:"34px Anton",c:"#f5c518",w:1000});y=linhasJogos(x,y+54,jj)+8});
   return y;
 }
+/* ---------- chaveamento do mata-mata e trajetória até a final ---------- */
+const faseMM=()=>{const L=todos().filter(j=>j.k==="m"),has=(j,s)=>nz(j.fase).includes(s);
+  return{q:L.filter(j=>has(j,"quartas")),s:L.filter(j=>has(j,"semi")),t:L.filter(j=>has(j,"3")),f:L.filter(j=>has(j,"final")&&!has(j,"semi")&&!has(j,"quartas"))}};
+const finalJogo=()=>{const j=faseMM().f[0];return j&&j.a&&j.b?j:null};
+const campeaoDe=()=>{const j=faseMM().f[0];return j&&jogou(j)?venc(j):null};
+const fFase=j=>{const f=nz(j.fase);return f.includes("quartas")?"QUARTAS":f.includes("semi")?"SEMI":f.includes("3")?"3º LUGAR":"FINAL"};
+const resDe=(j,c)=>{if(!jogou(j))return null;const w=venc(j);if(w)return w===c?"V":"D";const a=j.a===c,gp=+(a?j.x:j.y),gc=+(a?j.y:j.x);return gp>gc?"V":gp<gc?"D":"E"};
+const placarDe=(j,c)=>j.a===c?`${j.x} × ${j.y}`:`${j.y} × ${j.x}`;
+const penDe=(j,c)=>{if(!jogou(j)||j.p1==null||j.p2==null||+j.x!==+j.y)return"";const a=j.a===c;return `pên. ${a?j.p1:j.p2}×${a?j.p2:j.p1}`};
+function cardMM(x,X,Y,j,CW,CH){
+  const F="'Barlow Condensed'",w=jogou(j)?venc(j):null;
+  rr(x,X,Y,CW,CH,14);x.fillStyle="rgba(255,255,255,.11)";x.fill();
+  txt(x,[j.d,j.h].filter(Boolean).join(" · "),X+14,Y+17,{f:`700 22px ${F}`,c:"#f5c518",w:CW-28});
+  [[j.a,j.la,j.x,j.p1],[j.b,j.lb,j.y,j.p2]].forEach(([c,lab,g,p],i)=>{
+    const ry=Y+32+i*42,ganha=w&&w===c,perde=w&&c&&w!==c;
+    if(ganha){rr(x,X+6,ry,CW-12,40,10);x.fillStyle="rgba(245,197,24,.3)";x.fill()}
+    x.globalAlpha=perde?.5:1;
+    if(c){flagC(x,c,X+14,ry+7,40,26);txt(x,nome(c).toUpperCase(),X+64,ry+21,{f:`700 28px ${F}`,w:CW-64-86})}
+    else txt(x,lab||"A definir",X+14,ry+21,{f:`600 24px ${F}`,c:"#9fb3a3",w:CW-110});
+    if(jogou(j)){const pen=(j.p1!=null&&j.p2!=null&&+j.x===+j.y)?` (${p})`:"";txt(x,String(g)+pen,X+CW-14,ry+21,{f:"32px Anton",c:ganha?"#f5c518":"#fff",a:"right"})}
+    x.globalAlpha=1});
+}
+function cChave(x,y){
+  const F="'Barlow Condensed'",B=faseMM(),CW=300,GAP=60,X=[30,30+CW+GAP,30+2*(CW+GAP)],CH=118,cp=campeaoDe();
+  if(cp){rr(x,30,y,1020,150,20);const g=x.createLinearGradient(0,0,1080,0);g.addColorStop(0,"#c99a0a");g.addColorStop(.5,"#f5c518");g.addColorStop(1,"#c99a0a");x.fillStyle=g;x.fill();
+    flagC(x,cp,64,y+34,130,84);txt(x,"CAMPEÃO",226,y+42,{f:"34px Anton",c:"#06240f"});txt(x,nome(cp).toUpperCase(),226,y+98,{f:"72px Anton",c:"#06240f",w:780});y+=176}
+  ["QUARTAS DE FINAL","SEMIFINAIS","GRANDE FINAL"].forEach((t,i)=>txt(x,t,X[i]+CW/2,y+18,{f:"30px Anton",c:"#f5c518",a:"center",w:CW}));
+  y+=48;
+  const top=y,step=CH+32,yq=[0,1,2,3].map(i=>top+i*step),ys=[(yq[0]+yq[1])/2,(yq[2]+yq[3])/2],yf=(ys[0]+ys[1])/2;
+  x.strokeStyle="rgba(245,197,24,.6)";x.lineWidth=3;
+  const lig=(X1,Y1,X2,Y2)=>{const m=X1+GAP/2;x.beginPath();x.moveTo(X1,Y1);x.lineTo(m,Y1);x.lineTo(m,Y2);x.lineTo(X2,Y2);x.stroke()};
+  [0,1,2,3].forEach(i=>{lig(X[0]+CW,yq[i]+CH/2,X[1],ys[i>>1]+CH/2)});[0,1].forEach(i=>{lig(X[1]+CW,ys[i]+CH/2,X[2],yf+CH/2)});
+  B.q.slice(0,4).forEach((j,i)=>cardMM(x,X[0],yq[i],j,CW,CH));
+  B.s.slice(0,2).forEach((j,i)=>cardMM(x,X[1],ys[i],j,CW,CH));
+  if(B.f[0]){cardMM(x,X[2],yf,B.f[0],CW,CH);
+    const fw=cp;if(fw){}}
+  let fim=yq[3]+CH;
+  if(B.t[0]){const y3=yf+CH+86;txt(x,"DISPUTA DE 3º LUGAR",X[2]+CW/2,y3-22,{f:"26px Anton",c:"#cfe9d6",a:"center",w:CW});cardMM(x,X[2],y3,B.t[0],CW,CH);fim=Math.max(fim,y3+CH)}
+  txt(x,"Dourado = avançou · quartas: empate classifica 1º/2º do grupo · demais fases: pênaltis",540,fim+34,{f:`600 24px ${F}`,c:"#9fb3a3",a:"center",w:1000});
+  return fim+64;
+}
+function rowJ(x,X,Y,w,c,j){
+  const F="'Barlow Condensed'",op=j.a===c?j.b:j.a,lab=j.a===c?j.lb:j.la,r=resDe(j,c),cor={V:"#1b8a3e",E:"#6b7a70",D:"#b3202b"}[r]||"rgba(255,255,255,.22)",pn=penDe(j,c);
+  rr(x,X,Y,w,60,12);x.fillStyle="rgba(255,255,255,.1)";x.fill();rr(x,X,Y,8,60,4);x.fillStyle=cor;x.fill();
+  txt(x,j.k==="m"?fFase(j):j.d,X+22,Y+31,{f:`700 22px ${F}`,c:"#f5c518",w:92});
+  if(op){flagC(x,op,X+120,Y+16,44,28);txt(x,nome(op).toUpperCase(),X+176,Y+31,{f:`700 30px ${F}`,w:w-176-130-(pn?84:0)})}
+  else txt(x,lab||"A definir",X+120,Y+31,{f:`600 26px ${F}`,c:"#9fb3a3",w:w-120-130});
+  if(pn)txt(x,pn,X+w-134,Y+32,{f:`700 21px ${F}`,c:"#f5c518",a:"right"});
+  rr(x,X+w-122,Y+10,110,40,20);x.fillStyle=cor;x.fill();
+  txt(x,jogou(j)?placarDe(j,c):"a jogar",X+w-67,Y+31,{f:jogou(j)?"30px Anton":`700 24px ${F}`,a:"center",w:98});
+}
+function cCaminho(x,y,times){
+  const F="'Barlow Condensed'",n=times.length,W2=n>1?(1020-24)/2:1020,XS=n>1?[30,30+W2+24]:[30],cp=campeaoDe(),fim=[];
+  times.forEach((c,i)=>{
+    const X=XS[i],g=grupoDe(c),L=tabela(g),pos=L.findIndex(r=>r.c===c)+1,r=L[pos-1],jj=todos().filter(j=>j.a===c||j.b===c),gr=jj.filter(j=>j.k!=="m"),mm=jj.filter(j=>j.k==="m");let yy=y;
+    flagC(x,c,X,yy,120,78);txt(x,nome(c).toUpperCase(),X+136,yy+30,{f:"54px Anton",w:W2-140});
+    txt(x,`Grupo ${g} · ${pos}º lugar`,X+136,yy+66,{f:`700 28px ${F}`,c:"#f5c518"});
+    if(cp===c){rr(x,X+W2-176,yy+4,176,38,19);x.fillStyle="#f5c518";x.fill();txt(x,"CAMPEÃO",X+W2-88,yy+24,{f:"24px Anton",c:"#06240f",a:"center"})}
+    yy+=102;
+    txt(x,"FASE DE GRUPOS",X,yy+14,{f:"28px Anton",c:"#f5c518"});yy+=40;
+    const bw=(W2-5*8)/6;[["PTS",r.pts],["V",r.v],["E",r.e],["D",r.d],["GP",r.gp],["GC",r.gc]].forEach(([k,v],q)=>{const bx=X+q*(bw+8);rr(x,bx,yy,bw,76,10);x.fillStyle="rgba(255,255,255,.1)";x.fill();txt(x,k,bx+bw/2,yy+19,{f:`700 20px ${F}`,c:"#f5c518",a:"center"});txt(x,String(v),bx+bw/2,yy+53,{f:"38px Anton",a:"center"})});
+    yy+=90;gr.forEach(j=>{rowJ(x,X,yy,W2,c,j);yy+=68});
+    yy+=8;txt(x,"MATA-MATA",X,yy+14,{f:"28px Anton",c:"#f5c518"});yy+=40;
+    if(!mm.length){txt(x,"Ainda não começou",X,yy+20,{f:`600 26px ${F}`,c:"#9fb3a3"});yy+=50}
+    mm.forEach(j=>{rowJ(x,X,yy,W2,c,j);yy+=68});
+    const gg=artilheiros().filter(a=>a.t===c)[0];if(gg){yy+=6;txt(x,`Artilheiro: ${gg.n} · ${gg.g} gol${gg.g>1?"s":""}`,X,yy+14,{f:`700 28px ${F}`,c:"#cfe9d6",w:W2});yy+=40}
+    fim.push(yy)});
+  return Math.max(...fim)+8;
+}
+function cFinal(x,y){
+  const j=finalJogo(),F="'Barlow Condensed'",cp=campeaoDe();
+  if(!j){txt(x,"Os finalistas ainda não estão definidos",540,y+60,{a:"center",c:"#9fb3a3",w:1000});return y+120}
+  rr(x,30,y,1020,166,20);x.fillStyle="rgba(245,197,24,.14)";x.fill();x.lineWidth=3;x.strokeStyle="#f5c518";x.stroke();
+  [[j.a,115],[j.b,965]].forEach(([c,cx])=>{flagC(x,c,cx-55,y+22,110,72);if(cp===c){x.lineWidth=5;x.strokeStyle="#f5c518";rr(x,cx-55,y+22,110,72,6);x.stroke()}txt(x,nome(c).toUpperCase(),cx,y+128,{f:"34px Anton",a:"center",w:200})});
+  txt(x,"GRANDE FINAL",540,y+30,{f:"28px Anton",c:"#f5c518",a:"center"});
+  txt(x,jogou(j)?`${j.x} × ${j.y}`:"×",540,y+88,{f:"76px Anton",a:"center",c:jogou(j)?"#fff":"#f5c518",w:300});
+  txt(x,jogou(j)?(j.p1!=null&&+j.x===+j.y?`pênaltis ${j.p1} × ${j.p2}`:"encerrada"):[j.d,j.h].filter(Boolean).join(" · "),540,y+136,{f:`700 28px ${F}`,c:"#cfe9d6",a:"center",w:420});
+  return cCaminho(x,y+190,[j.a,j.b]);
+}
 function cTime(x,y,c){
   const g=grupoDe(c),L=tabela(g),i=L.findIndex(r=>r.c===c),r=L[i],CI=cartoesInfo();
   flagC(x,c,40,y+2,120,78);
@@ -794,6 +884,9 @@ async function montar(tipo,d,semFotos){
   else if(tipo==="jogos"){const l=todos().filter(j=>j.d===d);titulo=(l.length&&l.every(jogou)?"RESULTADOS":"JOGOS")+" · "+d;corpo=(x,y)=>cJogos(x,y,d)}
   else if(tipo==="stats"){titulo="ESTATÍSTICAS";corpo=cStats}
   else if(tipo==="mm"){const l=d?todos().filter(j=>j.k==="m"&&j.fase===d):[];titulo=d?(l.length&&l.every(jogou)?"RESULTADOS · ":"")+d.toUpperCase():"MATA-MATA";corpo=(x,y)=>cMM(x,y,d)}
+  else if(tipo==="chave"){const cp=campeaoDe();titulo=cp?"CAMPEÃO · "+nome(cp).toUpperCase():"CHAVEAMENTO";corpo=cChave}
+  else if(tipo==="final"){const cp=campeaoDe();titulo=cp?"CAMPEÃO · "+nome(cp).toUpperCase():"CAMINHO ATÉ A FINAL";corpo=cFinal}
+  else if(tipo==="traj"){titulo="TRAJETÓRIA · "+nome(d).toUpperCase();corpo=(x,y)=>cCaminho(x,y,[d])}
   else if(tipo==="cart"){titulo="CARTÕES";corpo=cCart}
   else if(tipo==="time"){titulo=nome(d).toUpperCase();corpo=(x,y)=>cTime(x,y,d)}
   else if(tipo==="jog"){const[n,t]=d.split("|");titulo=n.toUpperCase();IMG["f:"+n]=await loadImg(semFotos?null:S.fotos[n]);corpo=(x,y)=>cJog(x,y,n,t)}
@@ -820,6 +913,9 @@ function textoShare(tipo,d){
   else if(tipo==="mm"&&d){const l=todos().filter(j=>j.k==="m"&&j.fase===d);g=l.length&&l.every(jogou)?`🏆 Resultados de ${d} na Copa do Mundo TS Futebol Funcional! Veja como foram os jogos:`:`⚽ ${d} da Copa do Mundo TS Futebol Funcional! Veja os confrontos e acompanhe:`}
   else if(tipo==="mm")g=fimGrupos()?"🏆 O mata-mata da Copa do Mundo TS Futebol Funcional está definido! Veja os confrontos e acompanhe o caminho até a Grande Final:":"⚽ Veja como será o mata-mata da Copa do Mundo TS Futebol Funcional: quartas, semifinais e a Grande Final! Acompanhe aqui:";
   else if(tipo==="jog"){const[n,t]=d.split("|"),a=artilheiros().find(z=>z.n===n&&z.t===t);g=`👟 ${n} (${nome(t)}) ${a?`já marcou ${a.g} gol${a.g>1?"s":""}`:"na briga"} na Copa do Mundo TS Futebol Funcional! Veja o histórico de gols:`}
+  else if(tipo==="chave"){const cp=campeaoDe();g=cp?`🏆 ${nome(cp)} é o campeão da Copa do Mundo TS Futebol Funcional! Veja o chaveamento completo do mata-mata:`:"🏆 O caminho até a Grande Final da Copa do Mundo TS Futebol Funcional: veja o chaveamento do mata-mata e acompanhe:"}
+  else if(tipo==="final"){const j=finalJogo(),cp=campeaoDe();g=!j?"🏆 Acompanhe a Copa do Mundo TS Futebol Funcional:":cp?`🏆 ${nome(cp)} é o campeão da Copa do Mundo TS Futebol Funcional! Veja a trajetória de ${nome(j.a)} e ${nome(j.b)} até a final:`:`🔥 É DECISÃO! ${nome(j.a)} × ${nome(j.b)} na Grande Final da Copa do Mundo TS Futebol Funcional (${j.d}${j.h?" · "+j.h:""}). Veja o caminho dos dois até aqui:`}
+  else if(tipo==="traj")g=`⚽ A trajetória do ${nome(d)} na Copa do Mundo TS Futebol Funcional: da fase de grupos até aqui. Acompanhe:`;
   else if(tipo==="time")g=`⚽ Veja a campanha do ${nome(d)} na Copa do Mundo TS Futebol Funcional: jogos, gols e artilheiros! Acompanhe aqui:`;
   else if(tipo==="cart")g="🟨🟥 Quem está suspenso e quem está pendurado para o próximo jogo da Copa do Mundo TS Futebol Funcional? Os nomes estão no site, confira:";
   else if(tipo==="stats")g="📈 Os números da Copa do Mundo TS Futebol Funcional: gols, médias e destaques! Acompanhe aqui:";
@@ -863,7 +959,7 @@ function pdfDeJpegs(jp,w,h){
   const out=new Uint8Array(len);let o=0;parts.forEach(b=>{out.set(b,o);o+=b.length});return out;
 }
 const jpegBytes=cv=>{const s=atob(cv.toDataURL("image/jpeg",.92).split(",")[1]),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b};
-async function montarPdfTime(c){
+async function montarPdfTime(c,semFotos){
   await carregar();
   const PW=1240,PH=1754,M=56,FH=170,HH=120,CW=PW-2*M,F="'Barlow Condensed'",VD="#0b5d2a",DK="#06240f",CZ="#5b6b60",LN="#d5ddd7",AM="#c99a0a",VM="#c0202b";
   const CI=cartoesInfo(),all=todos(),g=grupoDe(c),L=tabela(g),pos=L.findIndex(r=>r.c===c)+1,r0=L[pos-1];
@@ -881,6 +977,7 @@ async function montarPdfTime(c){
   const gols={};jog.forEach(j=>parseG(j.a===c?j.g1:j.g2).forEach(o=>{const k=o.n.toLowerCase(),q=(gols[k]=gols[k]||{n:o.n,g:0,gj:0});q.g+=o.g;q.gj++;(porJog[k]=porJog[k]||{n:o.n,y:0,r:0,ev:[]});}));
   Object.values(porJog).forEach(q=>{const gg=gols[q.n.toLowerCase()];q.g=gg?gg.g:0;q.gj=gg?gg.gj:0;q.ev.sort((a,b)=>a.j.n-b.j.n);q.cj=new Set(q.ev.map(e=>kj(e.j))).size});
   const JG=Object.values(porJog).sort((a,b)=>b.g-a.g||(b.y+b.r*2)-(a.y+a.r*2)||a.n.localeCompare(b.n));
+  const fotosA={};await Promise.all(Object.values(gols).map(async o=>{fotosA[o.n]=await loadImg(semFotos?null:S.fotos[o.n])}));
   const mc=JG.reduce((a,q)=>(q.y+q.r>(a?a.y+a.r:0)?q:a),null),tA=JG.reduce((a,q)=>a+q.y,0),tV=JG.reduce((a,q)=>a+q.r,0);
   // torneio (comparativo)
   const times=Object.keys(T).filter(t=>all.some(j=>jogou(j)&&(j.a===t||j.b===t)));
@@ -900,7 +997,7 @@ async function montarPdfTime(c){
     txt(x,"WhatsApp (75) 3626-0318 · @compusist.fsa",700,fy+110,{f:`700 24px ${F}`,c:DK,a:"center",w:380});
     txt(x,"Orçamento rápido · Reparo de Notebook",700,fy+140,{f:`600 21px ${F}`,c:CZ,a:"center",w:380});
     rr(x,PW-M-262,fy+26,262,112,12);x.fillStyle="#fff";x.fill();x.strokeStyle=LN;x.lineWidth=2;x.stroke();if(IMG.cp)x.drawImage(IMG.cp,PW-M-254,fy+32,246,100);
-    txt(x,(linkSite()?linkSite()+" · ":"")+"Página "+np,PW-M,fy+156,{f:`600 20px ${F}`,c:CZ,a:"right",w:262})};
+    txt(x,(linkSite()?linkSite()+" · ":"")+"Página "+np,PW-M,fy+156,{f:`600 21px ${F}`,c:CZ,a:"right",w:262})};
   const cab=()=>{x.fillStyle=DK;x.fillRect(0,0,PW,np===1?HH:78);
     if(np>1){flagC(x,c,M,16,66,44);txt(x,nome(c).toUpperCase()+" · RELATÓRIO DA SELEÇÃO",M+84,40,{f:"34px Anton",c:"#f5c518",w:760});txt(x,"Copa do Mundo TS Futebol Funcional",PW-M,40,{f:`600 24px ${F}`,c:"#cfe9d6",a:"right"});}
     else{if(IMG.ts){x.save();rr(x,M,16,88,88,12);x.clip();x.drawImage(IMG.ts,M,16,88,88);x.restore()}
@@ -910,7 +1007,7 @@ async function montarPdfTime(c){
     if(IMG.ts){x.save();x.globalAlpha=.055;x.beginPath();x.arc(PW/2,PH/2+20,430,0,7);x.clip();x.drawImage(IMG.ts,PW/2-430,PH/2+20-430,860,860);x.restore()}
     cab();y=(np===1?HH:78)+28};
   const need=h=>{if(y+h>PH-FH-24)nova()};
-  const sec=(t,sub)=>{need(90);x.fillStyle=VD;x.fillRect(M,y+4,8,34);txt(x,t,M+22,y+22,{f:"34px Anton",c:DK});if(sub)txt(x,sub,PW-M,y+24,{f:`600 22px ${F}`,c:CZ,a:"right",w:700});y+=56};
+  const sec=(t,sub,ic)=>{need(90);if(ic){ico(ic,M,y+5);txt(x,t,M+52,y+22,{f:"34px Anton",c:DK})}else{x.fillStyle=VD;x.fillRect(M,y+4,8,34);txt(x,t,M+22,y+22,{f:"34px Anton",c:DK})}if(sub)txt(x,sub,PW-M,y+24,{f:`600 22px ${F}`,c:CZ,a:"right",w:700});y+=56};
   const wrap=(s,w,f)=>{x.font=f;const out=[];String(s).split("\n").forEach(par=>{let l="";par.split(" ").forEach(wd=>{const t=l?l+" "+wd:wd;if(x.measureText(t).width>w&&l){out.push(l);l=wd}else l=t});out.push(l)});return out};
   const cell=(s,X,Y,w,o={})=>{const f=o.f||`600 24px ${F}`,ls=wrap(s,w,f);ls.forEach((t,i)=>txt(x,t,o.a==="right"?X+w:o.a==="center"?X+w/2:X,Y+i*(o.lh||27)+13,{f,c:o.c||DK,a:o.a}));return ls.length};
   nova();
@@ -921,7 +1018,19 @@ async function montarPdfTime(c){
   txt(x,`Grupo ${g} · ${pos}º lugar na fase de grupos`,M+176,y+82,{f:`700 30px ${F}`,c:VD});
   rr(x,PW-M-300,y+8,300,64,32);x.fillStyle=vivo?VD:"#8a8f8c";x.fill();txt(x,vivo?"NA DISPUTA":"ELIMINADA",PW-M-150,y+41,{f:"30px Anton",c:"#fff",a:"center"});
   y+=118;txt(x,sit,M,y-4,{f:`600 25px ${F}`,c:CZ,w:CW});y+=30;
-  const cc=(_x,X,Y,cor,w=15,h=21)=>{rr(x,X,Y,w,h,3);x.fillStyle=cor;x.fill()};
+  const cc=(_x,X,Y,cor,w=15,h=21)=>{x.save();x.translate(X+w/2,Y+h/2);x.rotate(-.1);x.shadowColor="rgba(0,0,0,.28)";x.shadowBlur=3;x.shadowOffsetY=1.5;rr(x,-w/2,-h/2,w,h,3);x.fillStyle=cor;x.fill();x.shadowColor="transparent";x.lineWidth=1.3;x.strokeStyle="rgba(0,0,0,.38)";x.stroke();x.fillStyle="rgba(255,255,255,.4)";x.fillRect(-w/2+2.5,-h/2+2.5,Math.max(2,w*.2),h-5);x.restore()};
+  const stIco=(k,cx,cy,r)=>{x.save();x.beginPath();x.lineWidth=2;
+    if(k==="S"){x.arc(cx,cy,r,0,7);x.fillStyle=VM;x.fill();x.strokeStyle="#fff";x.lineWidth=r*.28;x.beginPath();x.moveTo(cx-r*.5,cy);x.lineTo(cx+r*.5,cy);x.stroke()}
+    else if(k==="P"){x.moveTo(cx,cy-r);x.lineTo(cx+r*1.1,cy+r*.85);x.lineTo(cx-r*1.1,cy+r*.85);x.closePath();x.fillStyle="#f0b400";x.fill();x.fillStyle=DK;x.fillRect(cx-r*.09,cy-r*.3,r*.18,r*.7);x.fillRect(cx-r*.09,cy+r*.5,r*.18,r*.18)}
+    else if(k==="L"){x.arc(cx,cy,r,0,7);x.fillStyle=VD;x.fill();x.strokeStyle="#fff";x.lineWidth=r*.26;x.beginPath();x.moveTo(cx-r*.45,cy);x.lineTo(cx-r*.1,cy+r*.38);x.lineTo(cx+r*.5,cy-r*.35);x.stroke()}
+    else{x.arc(cx,cy,r,0,7);x.fillStyle="#8a8f8c";x.fill();x.strokeStyle="#fff";x.lineWidth=r*.26;x.beginPath();x.moveTo(cx-r*.4,cy-r*.4);x.lineTo(cx+r*.4,cy+r*.4);x.moveTo(cx+r*.4,cy-r*.4);x.lineTo(cx-r*.4,cy+r*.4);x.stroke()}
+    x.restore()};
+  const ico=(k,X,Y)=>{x.save();x.translate(X,Y);x.fillStyle=VD;x.strokeStyle=VD;
+    if(k==="bola"){x.beginPath();x.arc(17,17,16,0,7);x.fillStyle="#fff";x.fill();x.lineWidth=2.5;x.strokeStyle=DK;x.stroke();x.beginPath();for(let i=0;i<5;i++){const a=-Math.PI/2+i*2*Math.PI/5;x[i?"lineTo":"moveTo"](17+7*Math.cos(a),17+7*Math.sin(a))}x.closePath();x.fillStyle=DK;x.fill();x.lineWidth=2;for(let i=0;i<5;i++){const a=-Math.PI/2+i*2*Math.PI/5;x.beginPath();x.moveTo(17+7*Math.cos(a),17+7*Math.sin(a));x.lineTo(17+16*Math.cos(a),17+16*Math.sin(a));x.stroke()}}
+    else if(k==="barras"){[[2,18,8],[13,8,18],[24,0,26]].forEach(([bx,by,bh])=>{rr(x,bx,by+8,9,bh,2);x.fill()})}
+    else if(k==="lista"){for(let i=0;i<3;i++){rr(x,0,i*11+3,6,6,2);x.fill();rr(x,11,i*11+3,23,6,3);x.fill()}}
+    else if(k==="cartoes"){x.restore();cc(x,X+2,Y+8,"#f5c518",20,28);cc(x,X+17,Y+4,"#e5202e",20,28);return}
+    x.restore()};
   const fa=fimGrupos()?"m":"g",rec=(n,f)=>CI.jog.find(p=>p.t===c&&p.n.toLowerCase()===n.toLowerCase()&&p.f===f);
   const stJ=q=>stCart(CI,rec(q.n,fa)||{t:c,n:q.n,y:0,f:fa}),proxT=vivo?proxTxt(CI,c):"";
   // KPIs (sem cartões)
@@ -929,7 +1038,7 @@ async function montarPdfTime(c){
   K.forEach(([k,v],i)=>{const bx=M+i*(kw+12);rr(x,bx,y,kw,98,12);x.fillStyle="rgba(255,255,255,.8)";x.fill();txt(x,k,bx+kw/2,y+26,{f:`700 20px ${F}`,c:CZ,a:"center"});txt(x,String(v),bx+kw/2,y+66,{f:"44px Anton",c:DK,a:"center",w:kw-8})});
   y+=118;
   // --- perfil tático (barra do time x média da Copa, com a leitura logo abaixo)
-  sec("PERFIL TÁTICO",`barra = a seleção · risca = média das ${ES.length} seleções`);
+  sec("PERFIL TÁTICO",`barra = a seleção · risca = média das ${ES.length} seleções`,"barras");
   const art=Object.values(gols).sort((a,b)=>b.g-a.g)[0],totG=Object.values(gols).reduce((a,o)=>a+o.g,0),csG=G.filter(z=>!z.gc).length;
   const cmp=(v,av,inv)=>Math.abs(v-av)<=av*.15?"na média da Copa":(v>av)!==!!inv?(inv?"pior que a média":"acima da média"):(inv?"melhor que a média":"abaixo da média");
   if(nJ){
@@ -941,28 +1050,40 @@ async function montarPdfTime(c){
     M2.forEach(([k,sub,v,av,rk,cor,fm,tx])=>{const ls=wrap(tx,CW,`600 22px ${F}`);need(90+ls.length*26);const bx=M+300,bw=520,mx=Math.max(v,av,.5)*1.35;
       txt(x,k,M,y+22,{f:"28px Anton",c:DK});txt(x,sub,M,y+52,{f:`600 21px ${F}`,c:CZ});
       rr(x,bx,y+14,bw,34,17);x.fillStyle="#c9dccf";x.fill();if(v>0){rr(x,bx,y+14,Math.max(34,bw*v/mx),34,17);x.fillStyle=cor;x.fill()}
-      const ax=bx+bw*av/mx;x.fillStyle=DK;x.fillRect(ax-2,y+6,4,50);txt(x,"média "+fm(av),ax,y+66,{f:`700 18px ${F}`,c:CZ,a:"center"});
+      const ax=bx+bw*av/mx;x.fillStyle=DK;x.fillRect(ax-2,y+6,4,50);txt(x,"média "+fm(av),ax,y+66,{f:`700 20px ${F}`,c:CZ,a:"center"});
       txt(x,fm(v),bx+bw+26,y+31,{f:"40px Anton",c:DK});
       const bom=rk<=Math.ceil(ES.length/3),ruim=rk>ES.length-Math.ceil(ES.length/3);rr(x,PW-M-120,y+8,120,46,23);x.fillStyle=bom?VD:ruim?VM:"#8a8f8c";x.fill();txt(x,rk+"º de "+ES.length,PW-M-60,y+32,{f:"24px Anton",c:"#fff",a:"center"});
       ls.forEach((l,i)=>txt(x,l,M,y+84+i*26,{f:`600 22px ${F}`,c:DK}));y+=90+ls.length*26});
     y+=4;
-    sec("GOLS POR JOGO","verde = gols pró · vermelho = gols contra · bolinha = resultado");
+    sec("GOLS POR JOGO","verde = gols pró · vermelho = gols contra · bolinha = resultado","bola");
     const bh=84,mxg=Math.max(3,...G.map(z=>Math.max(z.gp,z.gc))),cw=Math.min(150,CW/G.length);need(bh+140);y+=26;
     G.forEach((z,i)=>{const bx=M+i*cw+cw/2,hp=bh*z.gp/mxg,hc=bh*z.gc/mxg;x.fillStyle=VD;x.fillRect(bx-34,y+bh-hp,30,hp);x.fillStyle=VM;x.fillRect(bx+4,y+bh-hc,30,hc);
       txt(x,String(z.gp),bx-19,y+bh-hp-14,{f:`700 24px ${F}`,c:VD,a:"center"});txt(x,String(z.gc),bx+19,y+bh-hc-14,{f:`700 24px ${F}`,c:VM,a:"center"});
-      txt(x,nome(z.op).toUpperCase(),bx,y+bh+20,{f:`700 20px ${F}`,c:DK,a:"center",w:cw-6});txt(x,z.j.d,bx,y+bh+42,{f:`600 19px ${F}`,c:CZ,a:"center"});
+      txt(x,nome(z.op).toUpperCase(),bx,y+bh+20,{f:`700 20px ${F}`,c:DK,a:"center",w:cw-6});txt(x,z.j.d,bx,y+bh+42,{f:`600 21px ${F}`,c:CZ,a:"center"});
       x.beginPath();x.arc(bx,y+bh+68,13,0,7);x.fillStyle=z.r==="V"?VD:z.r==="D"?VM:"#8a8f8c";x.fill();txt(x,z.r,bx,y+bh+69,{f:"17px Anton",c:"#fff",a:"center"})});
     x.fillStyle="#9fb6a7";x.fillRect(M,y+bh,CW,2);y+=bh+88;
     txt(x,`Últimos jogos: ${G.slice(-5).map(z=>z.r).join(" · ")} · ${GP} gols a favor e ${GC} contra (saldo ${GP-GC>0?"+":""}${GP-GC}).`,M,y,{f:`600 22px ${F}`,c:DK,w:CW});y+=40;
   }else{need(60);txt(x,"Ainda não há jogos disputados para analisar.",M,y+24,{f:`600 24px ${F}`,c:CZ});y+=60}
-  // --- artilheiros da seleção (lista completa)
+  // --- artilheiros da seleção (com foto): pódio dos 3 primeiros + demais
   const SC=Object.values(gols).sort((a,b)=>b.g-a.g||a.n.localeCompare(b.n));
-  sec("ARTILHEIROS DA SELEÇÃO",SC.length?`${totG} gol${totG!==1?"s":""} de ${SC.length} jogador${SC.length!==1?"es":""}`:"");
-  if(SC.length){const two=SC.length>4,per=two?Math.ceil(SC.length/2):SC.length,hw=two?(CW-30)/2:CW,mg=SC[0].g;need(per*42+60);
-    SC.forEach((o,i)=>{const col=two&&i>=per?1:0,r=i%per,X0=M+col*(hw+30),yy=y+r*42,nw=two?190:260,bx=X0+nw+10,bw=hw-nw-10-160;
-      txt(x,o.n.toUpperCase(),X0,yy+20,{f:`700 25px ${F}`,c:DK,w:nw-8});rr(x,bx,yy+7,bw,26,13);x.fillStyle="#c9dccf";x.fill();rr(x,bx,yy+7,Math.max(26,bw*o.g/mg),26,13);x.fillStyle=VD;x.fill();
-      txt(x,String(o.g),X0+hw-110,yy+20,{f:"32px Anton",c:VD,a:"right"});txt(x,`em ${o.gj} jogo${o.gj>1?"s":""}`,X0+hw,yy+21,{f:`600 20px ${F}`,c:CZ,a:"right"})});
-    y+=per*42+6;txt(x,`${SC[0].n} lidera com ${SC[0].g} gol${SC[0].g>1?"s":""} (${Math.round(100*SC[0].g/totG)}% dos gols da seleção).`,M,y+10,{f:`600 22px ${F}`,c:DK,w:CW});y+=36}
+  const avatar=(img,cx,cy,r,nm,ring)=>{x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.closePath();x.fillStyle="#12552a";x.fill();x.clip();
+    if(img){const q=Math.min(img.width,img.height),sx=(img.width-q)/2,sy=(img.height-q)*.2;x.drawImage(img,sx,sy,q,q,cx-r,cy-r,2*r,2*r)}else txt(x,ini(nm),cx,cy+2,{f:`${Math.round(r*.8)}px Anton`,c:"#fff",a:"center"});
+    x.restore();x.beginPath();x.arc(cx,cy,r,0,7);x.lineWidth=ring?6:4;x.strokeStyle=ring||"#fff";x.stroke()};
+  sec("ARTILHEIROS DA SELEÇÃO",SC.length?`${totG} gol${totG!==1?"s":""} de ${SC.length} jogador${SC.length!==1?"es":""}`:"","bola");
+  if(SC.length){const top=SC.slice(0,3),rest=SC.slice(3),pw=(CW-2*16)/3,two=rest.length>0,per=Math.ceil(rest.length/2);
+    need(216+(rest.length?per*56+20:0)+40);
+    top.forEach((o,i)=>{const bx=M+i*(pw+16),cx=bx+pw/2,gold=i===0,ring=["#f5c518","#cfd6d1","#d08a4a"][i];
+      rr(x,bx,y,pw,206,18);x.fillStyle=gold?"rgba(255,244,196,.92)":"rgba(255,255,255,.8)";x.fill();if(gold){x.lineWidth=3;x.strokeStyle="#f5c518";x.stroke()}
+      avatar(fotosA[o.n],cx,y+74,gold?64:56,o.n,ring);
+      rr(x,cx-26,y+gold*-0+4,52,34,17);x.fillStyle=ring;x.fill();txt(x,(i+1)+"º",cx,y+22,{f:"24px Anton",c:DK,a:"center"});
+      txt(x,o.n.toUpperCase(),cx,y+152,{f:"30px Anton",c:DK,a:"center",w:pw-24});
+      txt(x,`${o.g} gol${o.g>1?"s":""}`,cx,y+184,{f:"34px Anton",c:VD,a:"center"});txt(x,`em ${o.gj} jogo${o.gj>1?"s":""}`,cx+ (o.g>9?86:76),y+185,{f:`700 21px ${F}`,c:CZ,a:"left",w:pw/2-70})});
+    y+=224;
+    if(rest.length){const hw=(CW-30)/2;rest.forEach((o,i)=>{const col=i>=per?1:0,r=i%per,X0=M+col*(hw+30),yy=y+r*56;
+      rr(x,X0,yy,hw,50,25);x.fillStyle="rgba(255,255,255,.78)";x.fill();avatar(fotosA[o.n],X0+25,yy+25,22,o.n,"#fff");
+      txt(x,o.n.toUpperCase(),X0+62,yy+26,{f:`700 26px ${F}`,c:DK,w:hw-250});txt(x,`em ${o.gj} jogo${o.gj>1?"s":""}`,X0+hw-110,yy+27,{f:`700 21px ${F}`,c:CZ,a:"right"});txt(x,String(o.g),X0+hw-22,yy+26,{f:"32px Anton",c:VD,a:"right"})});
+      y+=per*56+6}
+    txt(x,`${SC[0].n} lidera com ${SC[0].g} gol${SC[0].g>1?"s":""} (${Math.round(100*SC[0].g/totG)}% dos gols da seleção).`,M,y+12,{f:`600 23px ${F}`,c:DK,w:CW});y+=40}
   else{need(50);txt(x,"Nenhum gol lançado ainda.",M,y+14,{f:`600 24px ${F}`,c:CZ});y+=44}
   // --- jogo a jogo (placar e gols; cartões ficam na seção própria)
   if(np===1)nova();
@@ -971,21 +1092,21 @@ async function montarPdfTime(c){
   const rowsJ=meus.map(j=>{const casa=j.a===c,op=casa?j.b:j.a,z=G.find(q=>kj(q.j)===kj(j)),gt=z&&z.gm?parseG(z.gm).map(o=>o.n+(o.g>1?" ×"+o.g:"")).join(", "):(z?"—":"");
     x.font=fc;const lg=wrap(gt,cols[3][1]-14,fc);return{j,op,z,lg,hh:Math.max(64,lg.length*LH+24),opN:op?nome(op):(casa?j.lb:j.la)}});
   const totJ=40+rowsJ.reduce((a,r)=>a+r.hh,0);
-  sec("JOGO A JOGO","placar e autores dos gols");need(totJ+10);th(cols);
+  sec("JOGO A JOGO","placar e autores dos gols","lista");need(totJ+10);th(cols);
   rowsJ.forEach((r,i)=>{const{j,z,hh}=r;if(i%2===0){x.fillStyle="rgba(255,255,255,.62)";x.fillRect(M,y,CW,hh)}let X=M+8,my=y+hh/2;
-    txt(x,j.d,X,my-10,{f:`700 24px ${F}`,c:DK});txt(x,(j.k==="m"?j.fase:"Grupos")+(j.h?" · "+j.h:""),X,my+16,{f:`600 18px ${F}`,c:CZ,w:cols[0][1]-10});X+=cols[0][1];
+    txt(x,j.d,X,my-10,{f:`700 24px ${F}`,c:DK});txt(x,(j.k==="m"?j.fase:"Grupos")+(j.h?" · "+j.h:""),X,my+16,{f:`600 20px ${F}`,c:CZ,w:cols[0][1]-10});X+=cols[0][1];
     if(r.op)flagC(x,r.op,X,my-17,52,34);txt(x,r.opN.toUpperCase(),X+(r.op?64:0),my,{f:`700 26px ${F}`,c:DK,w:cols[1][1]-(r.op?76:12)});X+=cols[1][1];
-    if(z){rr(x,X,my-24,150,48,24);x.fillStyle=z.r==="V"?VD:z.r==="D"?VM:"#8a8f8c";x.fill();txt(x,`${z.gp} × ${z.gc}`,X+75,my+1,{f:"30px Anton",c:"#fff",a:"center"});if(z.pen)txt(x,z.pen.trim().replace(/[()]/g,""),X+75,my+34,{f:`600 17px ${F}`,c:CZ,a:"center",w:180})}
+    if(z){rr(x,X,my-24,150,48,24);x.fillStyle=z.r==="V"?VD:z.r==="D"?VM:"#8a8f8c";x.fill();txt(x,`${z.gp} × ${z.gc}`,X+75,my+1,{f:"30px Anton",c:"#fff",a:"center"});if(z.pen)txt(x,z.pen.trim().replace(/[()]/g,""),X+75,my+34,{f:`600 20px ${F}`,c:CZ,a:"center",w:180})}
     else txt(x,"a jogar",X,my,{f:`700 24px ${F}`,c:CZ});X+=cols[2][1];
     r.lg.forEach((t,q)=>txt(x,t,X,my-(r.lg.length-1)*LH/2+q*LH,{f:fc,c:DK}));if(!r.lg.length&&z)txt(x,"—",X,my,{f:fc,c:CZ});
     y+=hh;x.fillStyle="#9fb6a7";x.fillRect(M,y,CW,1)});
   y+=26;
   // --- cartões da fase atual (mata-mata): o que vale para o próximo jogo
   const faNome=fa==="m"?"MATA-MATA":"FASE DE GRUPOS",NAt=limAm(fa),isFa=e=>(fa==="m")===(e.j.k==="m");
-  const lay=(evs,w)=>{x.font=`700 20px ${F}`;let X=0,ln=0;const pos=evs.map(e=>{const t=`${e.j.a===c?e.j.b:e.j.a} ${e.j.d}${e.n>1?" ×"+e.n:""}`,wd=28+x.measureText(t).width+14;if(X+wd>w-8&&X>0){ln++;X=0}const o={e,t,X,ln};X+=wd;return o});return{pos,n:evs.length?ln+1:1}};
-  const chips=(col,X,y0)=>col.pos.forEach(o=>{const px=X+o.X,py=y0+28+o.ln*34;cc(x,px,py-10,o.e.c==="A"?"#f5c518":"#e5202e",15,20);txt(x,o.t,px+22,py,{f:`700 20px ${F}`,c:DK})});
+  const lay=(evs,w)=>{x.font=`700 22px ${F}`;let X=0,ln=0;const pos=evs.map(e=>{const t=`${e.j.a===c?e.j.b:e.j.a} ${e.j.d}${e.n>1?" ×"+e.n:""}`,wd=30+x.measureText(t).width+14;if(X+wd>w-8&&X>0){ln++;X=0}const o={e,t,X,ln};X+=wd;return o});return{pos,n:evs.length?ln+1:1}};
+  const chips=(col,X,y0)=>col.pos.forEach(o=>{const px=X+o.X,py=y0+28+o.ln*34;cc(x,px,py-10,o.e.c==="A"?"#f5c518":"#e5202e",15,20);txt(x,o.t,px+22,py,{f:`700 22px ${F}`,c:DK})});
   need(300);
-  sec(`CARTÕES NO ${faNome}`,vivo?`situação para o próximo jogo${proxT?" · "+proxT:""}`:"seleção eliminada · só histórico");
+  sec(`CARTÕES NO ${faNome}`,vivo?`situação para o próximo jogo${proxT?" · "+proxT:""}`:"seleção eliminada · só histórico","cartoes");
   // regras (curtas e claras)
   const reg=[[["#f5c518","#f5c518","#f5c518"],`FASE DE GRUPOS: 3 amarelos = 1 jogo de suspensão.${fa==="m"?" Fase encerrada: esses amarelos já zeraram.":""}`],
     [["#f5c518","#f5c518"],`MATA-MATA (quartas e semifinal): 2 amarelos = 1 jogo de suspensão. Quem levar o 2º amarelo na semifinal não joga a final.`],
@@ -1010,17 +1131,17 @@ async function montarPdfTime(c){
     if(y+totA>PH-FH-24&&totA<PH-FH-24-106)nova();need(170);th(cA);
     rowsA.forEach((r,i)=>{const{q,col,hh}=r;if(y+hh>PH-FH-24){nova();th(cA)}if(i%2===0){x.fillStyle="rgba(255,255,255,.62)";x.fillRect(M,y,CW,hh)}let X=M+8,my=y+hh/2;
       const evs=q.ev.filter(isFa),na=evs.filter(e=>e.c==="A").reduce((a,e)=>a+e.n,0),nv=evs.filter(e=>e.c==="V").reduce((a,e)=>a+e.n,0);
-      txt(x,q.n.toUpperCase(),X,my-10,{f:`700 26px ${F}`,c:DK,w:236});txt(x,[na?na+" amarelo"+(na>1?"s":""):"",nv?nv+" vermelho"+(nv>1?"s":""):""].filter(Boolean).join(" · "),X,my+16,{f:`600 19px ${F}`,c:CZ,w:236});X+=250;
+      txt(x,q.n.toUpperCase(),X,my-10,{f:`700 26px ${F}`,c:DK,w:236});txt(x,[na?na+" amarelo"+(na>1?"s":""):"",nv?nv+" vermelho"+(nv>1?"s":""):""].filter(Boolean).join(" · "),X,my+16,{f:`600 21px ${F}`,c:CZ,w:236});X+=250;
       chips(col,X,y);X+=cwA;
       const st=stJ(q),lab=!vivo?"ELIMINADO":st==="S"?"SUSPENSO":st==="P"?"PENDURADO":"LIVRE",sub=!vivo?"seleção fora da Copa":st==="S"?"não joga "+proxT:st==="P"?`${NAt-1} amarelo: mais 1 = suspenso`.replace(String(NAt-1)+" amarelo","1 amarelo"):"pode jogar",cor=lab==="SUSPENSO"?VM:lab==="PENDURADO"?"#a77c00":lab==="LIVRE"?VD:CZ;
       rr(x,X-4,my-34,314,68,12);x.fillStyle=lab==="SUSPENSO"?"rgba(253,227,229,.95)":lab==="PENDURADO"?"rgba(255,243,196,.95)":"rgba(255,255,255,.6)";x.fill();
-      txt(x,lab,X+8,my-12,{f:"26px Anton",c:cor});wrap(sub,296,`600 19px ${F}`).slice(0,2).forEach((l,q2)=>txt(x,l,X+8,my+12+q2*21,{f:`600 19px ${F}`,c:DK}));
+      stIco(!vivo?"E":st==="S"?"S":st==="P"?"P":"L",X+26,my-1,16);txt(x,lab,X+54,my-14,{f:"26px Anton",c:cor});wrap(sub,250,`600 20px ${F}`).slice(0,2).forEach((l,q2)=>txt(x,l,X+54,my+10+q2*22,{f:`600 20px ${F}`,c:DK}));
       y+=hh;x.fillStyle="#9fb6a7";x.fillRect(M,y,CW,1)});
     y+=20}
   // --- por último: histórico da fase de grupos (já encerrada)
   if(fa==="m"){
     const JH=JG.filter(q=>q.ev.some(e=>e.j.k!=="m")).sort((a,b)=>{const t=q=>q.ev.filter(e=>e.j.k!=="m").reduce((s,e)=>s+(e.c==="V"?2:1)*e.n,0);return t(b)-t(a)||a.n.localeCompare(b.n)});
-    nova();sec("HISTÓRICO · FASE DE GRUPOS","fase encerrada · só para consulta · não vale para o mata-mata");
+    nova();sec("HISTÓRICO · FASE DE GRUPOS","fase encerrada · só para consulta · não vale para o mata-mata","cartoes");
     rr(x,M,y,CW,56,12);x.fillStyle="rgba(255,255,255,.8)";x.fill();txt(x,"Os amarelos da fase de grupos zeraram ao entrar no mata-mata. Lista do jogador com mais cartões para o que menos teve.",M+18,y+28,{f:`600 22px ${F}`,c:DK,w:CW-36});y+=72;
     const cwH=CW-250-250,cH=[["JOGADOR",250],["CARTÕES NA FASE DE GRUPOS (adversário e data)",cwH],["TOTAL",250]];
     if(!JH.length){need(50);txt(x,"Nenhum cartão na fase de grupos.",M,y+14,{f:`600 24px ${F}`,c:CZ});y+=44}
@@ -1033,7 +1154,7 @@ async function montarPdfTime(c){
   }
   // --- suspensões registradas (todas as fases)
   const HP=CI.hist.filter(h=>h.t===c);
-  if(HP.length){need(140);sec("SUSPENSÕES REGISTRADAS","fica registrado mesmo depois de cumprida");
+  if(HP.length){need(140);sec("SUSPENSÕES REGISTRADAS","fica registrado mesmo depois de cumprida","cartoes");
     HP.forEach(r=>{const fe=r.sv.filter(v=>v.feito).length,fora=r.resta>0&&!r.zerada&&CI.prox[r.t]==null,st=r.zerada?"ZERADA":fora?"ELIMINADA":fe>=r.jogos?"CUMPRIDA":fe>0?"EM CURSO":"A CUMPRIR";
       const mot=r.tipo==="V"?(r.seg?"Vermelho (2º amarelo)":"Vermelho"):(limAm(r.orig.k==="m"?"m":"g")+"º amarelo"),
       tx=`${mot} em ${r.orig.d} × ${nome(r.orig.a===c?r.orig.b:r.orig.a)} (${r.orig.k==="m"?"mata-mata":"fase de grupos"}) · ${r.jogos} jogo${r.jogos>1?"s":""} de pena`+(r.sv.length?" · "+r.sv.map((v,i)=>`${i+1}º ${v.feito?"cumprido":"a cumprir"} ${v.j.d}`).join(" · "):"")+(r.zerada?" · amarelos zeram no mata-mata":"");
@@ -1045,7 +1166,7 @@ async function montarPdfTime(c){
 }
 async function pdfTime(c){
   $("#sheet").innerHTML='<p class="vazio-msg">Gerando PDF da seleção…</p>';$("#modal").hidden=false;
-  let r;try{r=await montarPdfTime(c)}catch(e){console.error(e);$("#sheet").innerHTML='<p class="vazio-msg">Não foi possível gerar o PDF neste navegador.</p><div class="acoes"><button id="fechar">Fechar</button></div>';return}
+  let r;try{try{r=await montarPdfTime(c,false)}catch(e0){r=await montarPdfTime(c,true)}}catch(e){console.error(e);$("#sheet").innerHTML='<p class="vazio-msg">Não foi possível gerar o PDF neste navegador.</p><div class="acoes"><button id="fechar">Fechar</button></div>';return}
   const blob=new Blob([r.bytes],{type:"application/pdf"}),url=URL.createObjectURL(blob),nomeArq="copa-relatorio-"+c+".pdf",file=new File([blob],nomeArq,{type:"application/pdf"}),texto=`📄 Relatório completo do ${nome(c)} na Copa do Mundo TS Futebol Funcional: jogos, gols, cartões por jogador e perfil tático!`+(linkSite()?"\nhttps://"+linkSite():"")+"\n\nSite desenvolvido pela Compusist – Reparo de Notebook 💻\nOrçamento pelo WhatsApp: https://wa.me/557536260318 · @compusist.fsa";
   const pode=!!(navigator.canShare&&navigator.canShare({files:[file]}));
   $("#sheet").innerHTML=`<div class="acoes">${pode?'<button id="bShare">Compartilhar PDF</button>':'<button id="bWpp">Abrir WhatsApp</button>'}<button class="b2" id="bDown">Baixar PDF</button><button class="b2" id="fechar">Fechar</button></div><p class="dica">${r.pgs.length} página${r.pgs.length>1?"s":""} · cartões por jogador e por jogo, gols e perfil tático da seleção.</p><img src="${r.pgs[0].toDataURL("image/jpeg",.6)}" alt="Prévia do PDF" style="width:100%;border-radius:10px">`;
@@ -1057,6 +1178,28 @@ async function pdfTime(c){
 const PAL=C.palpites&&C.palpites.ativo!==false&&C.palpites.url?C.palpites.url:"";
 let PV=null;
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+/* ---------- instalar como app (atalho na tela inicial) ---------- */
+const emStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true,
+  eIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),
+  eEmbutido=/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)|Telegram/i.test(navigator.userAgent);
+let pwaEv=null;
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")&&!editor)navigator.serviceWorker.register("sw.js").catch(()=>{});
+const pwaOk=()=>location.protocol.startsWith("http")&&!editor&&!emStandalone();
+function pwaBanner(){if(!pwaOk()||lsGet("copa-pwa-x")&&Date.now()-(+lsGet("copa-pwa-x"))<6048e5)return;if(pwaEv||eIOS||eEmbutido)$("#pwa").hidden=false}
+function pwaPassos(){
+  const link=location.origin+location.pathname.replace(/index\.html$/,"");let h;
+  if(eEmbutido)h=`<p class="dica">Você abriu o link dentro de outro aplicativo (WhatsApp, Instagram…), que não permite instalar. Copie o endereço e abra no ${eIOS?"Safari":"Chrome"}.</p><div class="acoes"><button id="pwaCopia">Copiar endereço do site</button></div>`;
+  else if(eIOS)h=`<ol class="passos"><li>Toque no botão <b>Compartilhar</b> (quadrado com seta para cima) na barra do Safari.</li><li>Role e toque em <b>Adicionar à Tela de Início</b>.</li><li>Toque em <b>Adicionar</b>. O ícone da Copa aparece na tela inicial.</li></ol>`;
+  else h=`<ol class="passos"><li>No Chrome, toque nos <b>três pontinhos</b> (⋮) no canto.</li><li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone da Copa aparece na tela inicial.</li></ol>`;
+  $("#sheet").innerHTML=`<h4>Instalar o app da Copa</h4>${h}<div class="acoes"><button class="b2" id="fechar">Fechar</button></div>`;$("#modal").hidden=false;
+  const c=$("#pwaCopia");if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(link);c.textContent="Copiado!"}catch(e){}};
+}
+async function pwaInstalar(){$("#pwa").hidden=true;if(pwaEv){const e=pwaEv;pwaEv=null;try{e.prompt();await e.userChoice}catch(x){}}else pwaPassos()}
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();pwaEv=e;setTimeout(pwaBanner,1500)});
+addEventListener("appinstalled",()=>{pwaEv=null;$("#pwa").hidden=true;$("#pwaLinkP").hidden=true});
+$("#pwaOk").onclick=pwaInstalar;$("#pwaNao").onclick=()=>{$("#pwa").hidden=true;lsSet("copa-pwa-x",String(Date.now()))};
+$("#pwaLink").onclick=e=>{e.preventDefault();pwaInstalar()};
+if(pwaOk()){$("#pwaLinkP").hidden=false;setTimeout(pwaBanner,3000)}
 const vid=(()=>{let v=lsGet("copa-vid");if(!v){v=Math.random().toString(36).slice(2,10)+Date.now().toString(36);lsSet("copa-vid",v)}return v})();
 const kJ=j=>`${j.d}|${j.a}|${j.b}`;
 const pickDe=it=>it.p||(it.x!=null&&it.y!=null?(it.x>it.y?"1":it.x<it.y?"2":"X"):"");

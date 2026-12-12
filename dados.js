@@ -71,7 +71,7 @@ window.COPA = {
     {id:"J4", fase:"Quartas de final", d:"05/12", h:"19h00", a:"2A", b:"3B",x:1, y:2, g1:"Helinho 1", g2:"Danilo 2"},
     {id:"J3", fase:"Quartas de final", d:"05/12", h:"18h00", a:"1B", b:"4A",x:1, y:0, g1:"Dutra 1"},
     {id:"J2", fase:"Quartas de final", d:"05/12", h:"17h00", a:"2B", b:"3A",x:3, y:1, g1:"Tonygol 2,Israel 1", g2:"Douglas 1"},
-    {id:"SF1", fase:"Semifinais", d:"12/12", h:"", a:"VJ1", b:"VJ2"},
+    {id:"SF1", fase:"Semifinais", d:"12/12", h:"", a:"VJ1", b:"VJ2",x:9, y:3, g1:"Jean-10 4, Giboia 2, Kiui 1, Wellington 2", g2:"Tonygol 3"},
     {id:"SF2", fase:"Semifinais", d:"12/12", h:"", a:"VJ3", b:"VJ4"},
     {id:"TER", fase:"Disputa de 3º lugar", d:"19/12", h:"", a:"PSF1", b:"PSF2"},
     {id:"FIN", fase:"Grande Final", d:"19/12", h:"", a:"VSF1", b:"VSF2"}

@@ -95,5 +95,6 @@ window.COPA = {
 	  "Dutra":"fotos/dutra-nigeria.png",
 	  "Tonygol":"fotos/tonygol-croacia.jpg",
 	  "Danilo":"fotos/Danilo-mexico.jpg",
+	  "Jean-10":"fotos/jean10-espanha.jpg",
   }
 };

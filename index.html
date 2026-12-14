@@ -188,7 +188,8 @@ footer{text-align:center;color:var(--mut);font-size:15px;margin-top:24px}
 <script>if(!window.COPA){document.body.insertAdjacentHTML("afterbegin",'<div style="background:#e5202e;color:#fff;padding:14px;margin:10px;border-radius:8px;font-size:18px">Erro no arquivo <b>dados.js</b>. Confira se cada linha de jogo tem aspas nos textos, colchetes [ ] e vírgula no fim.</div>');throw new Error("dados.js inválido")}</script>
 <script>
 const C=window.COPA,T=C.times,G=C.grupos,editor=location.hash==="#editor";
-const CFG=Object.assign({amarelos:3,amarelosMM:2,vermelhoSuspende:true},C.cartoes||{});
+const CFG=Object.assign({amarelos:3,amarelosMM:2,vermelhoSuspende:true,amarelosFinal:false},C.cartoes||{});   // amarelosFinal:false = regra do organizador: na final e na disputa do 3º lugar só o vermelho suspende
+const jogoSemAmarelo=j=>!CFG.amarelosFinal&&!!j&&j.k==="m"&&/final|3/.test(nz(j.fase))&&!/quartas|semi/.test(nz(j.fase));   // final ou disputa do 3º lugar
 const limAm=f=>f==="m"?CFG.amarelosMM:CFG.amarelos;   // amarelos que suspendem: fase de grupos 3, mata-mata 2
 const MM0=[
  {id:"J1",fase:"Quartas de final",d:"05/12",h:"15h00",a:"1A",b:"4B"},
@@ -272,13 +273,14 @@ const chk=j=>{if(!jogou(j))return"Informe o placar para conferir os gols";const 
 
 /* ---------- cartões: 3 amarelos = 1 jogo de suspensão; zera no mata-mata ---------- */
 function cartoesInfo(){
-  const fases={},susp={},prox={},pend={},hist=[],serv={};
+  const fases={},susp={},prox={},proxJ={},pend={},hist=[],serv={};
   todos().forEach(j=>{
     const jf=jogou(j);
-    if(!jf)[j.a,j.b].forEach(t=>{if(t&&prox[t]==null)prox[t]=j.n});   // seleção ainda viva: tem jogo pela frente (mesmo que o adversário ainda não esteja definido)
+    if(!jf)[j.a,j.b].forEach(t=>{if(t&&prox[t]==null){prox[t]=j.n;proxJ[t]=j}});   // seleção ainda viva: tem jogo pela frente (mesmo que o adversário ainda não esteja definido)
     // quem cumpre suspensão neste jogo (se o jogo ainda não aconteceu, é a projeção)
     [j.a,j.b].forEach(t=>{if(!t)return;const L=(pend[t]=pend[t]||[]);
       if(j.k==="m")L.forEach(r=>{if(r.tipo==="A"&&r.resta>0&&r.orig.k!=="m"){r.resta=0;r.zerada=true}});   // amarelos zeram: suspensão por amarelo não passa para o mata-mata
+      if(jogoSemAmarelo(j))L.forEach(r=>{if(r.tipo==="A"&&r.resta>0){r.resta=0;r.zerada=true;r.final=true}});   // final e 3º lugar: só vermelho suspende
       L.filter(r=>r.resta>0).forEach(r=>{r.resta--;r.sv.push({j,feito:jf});(serv[j.n]=serv[j.n]||[]).push(`${r.n} (${nome(t)})`);if(prox[t]===j.n)(susp[t]=susp[t]||[]).push(r.n)})});
     if(!jf||!j.a||!j.b)return;
     const ph=j.k==="g"?"g":"m",cj=cartoesJogo(j),novas={};
@@ -292,12 +294,14 @@ function cartoesInfo(){
     [[cj.vm1,j.a],[cj.vm2,j.b]].forEach(([s,t])=>parseG(s).forEach(o=>{const p=P(o.n,t);p.r+=o.g;p.ev.push({c:"V",n:o.g,j});if(CFG.vermelhoSuspende)novo(p,"V",Math.max(1,cj.pen[t+"|"+nz(o.n)]||1))}));
     Object.values(novas).forEach(r=>pend[r.t].push(r));
   });
-  return{jog:Object.values(fases),susp,prox,hist,serv};
+  return{jog:Object.values(fases),susp,prox,proxJ,hist,serv};
 }
 const faseAtual=()=>fimGrupos()?"m":"g";   // fase em que as seleções estão jogando agora
 const faseCart=()=>fCart||faseAtual();
+const jogoPosQuartas=j=>!CFG.amarelosFinal&&!!j&&j.k==="m"&&!/quartas/.test(nz(j.fase));   // semifinal, 3º lugar ou final
 function stCart(CI,p){if(CI.prox[p.t]==null)return"";if(p.f!==faseAtual())return"";   // cartão de fase antiga não vale mais (amarelos zeraram)
-  if((CI.susp[p.t]||[]).includes(p.n))return"S";const N=limAm(p.f);if(N>1&&p.y>0&&p.y%N===N-1)return"P";return""}
+  if((CI.susp[p.t]||[]).includes(p.n))return"S";const N=limAm(p.f);if(jogoPosQuartas(CI.proxJ&&CI.proxJ[p.t]))return"";   // depois das quartas o 2º amarelo só valeria para semi/final/3º: não suspende
+  if(N>1&&p.y>0&&p.y%N===N-1)return"P";return""}
 function listasCart(CI,fs){
   const base=CI.jog.filter(p=>p.f===fs);
   const lista=base.sort((a,b)=>b.y-a.y||b.r-a.r||a.n.localeCompare(b.n));
@@ -313,7 +317,7 @@ function histPun(CI){
     const mot=r.tipo==="V"?(r.seg?"Vermelho (2º amarelo)":"Vermelho"):(limAm(r.orig.k==="m"?"m":"g")>1?limAm(r.orig.k==="m"?"m":"g")+"º amarelo":"Amarelo");
     return `<div class="pun"><div class="cr"><div class="cp" data-t="${r.t}" role="button" tabindex="0">${flag(r.t)}<b>${esc(r.n)}</b><small>${nome(r.t)}</small></div><span class="cs ${st[1]}" style="min-width:80px">${st[0]}</span></div>
     <div class="lg">${mot} em ${esc(jtx(r.orig))} · pena: ${r.jogos} jogo${r.jogos>1?"s":""}</div>
-    ${r.sv.map((v,i)=>`<div class="lg" style="color:${v.feito?"#7ee08f":"#ff9aa2"}">${i+1}º jogo: ${v.feito?"✓ cumprido":"a cumprir"} · ${esc(jtx(v.j))}</div>`).join("")}${r.zerada?`<div class="lg" style="color:#f5c518">Não passa para o mata-mata: os amarelos zeram na fase seguinte</div>`:""}${r.resta>0&&!fora?`<div class="lg" style="color:#f5c518">${r.sv.length+1}º jogo: ainda sem jogo definido (${r.resta} restante${r.resta>1?"s":""})</div>`:""}${fora?`<div class="lg" style="color:#f5c518">Seleção eliminada: a suspensão não será cumprida</div>`:""}</div>`}).join("");
+    ${r.sv.map((v,i)=>`<div class="lg" style="color:${v.feito?"#7ee08f":"#ff9aa2"}">${i+1}º jogo: ${v.feito?"✓ cumprido":"a cumprir"} · ${esc(jtx(v.j))}</div>`).join("")}${r.zerada?`<div class="lg" style="color:#f5c518">${r.final?"Não vale para a final nem para a disputa do 3º lugar: nesses jogos só o cartão vermelho suspende":"Não passa para o mata-mata: os amarelos zeram na fase seguinte"}</div>`:""}${r.resta>0&&!fora?`<div class="lg" style="color:#f5c518">${r.sv.length+1}º jogo: ainda sem jogo definido (${r.resta} restante${r.resta>1?"s":""})</div>`:""}${fora?`<div class="lg" style="color:#f5c518">Seleção eliminada: a suspensão não será cumprida</div>`:""}</div>`}).join("");
 }
 function proxTxt(CI,t){const j=todos().find(z=>z.n===CI.prox[t]);if(!j)return"";const op=j.a===t?(j.b?nome(j.b):j.lb):(j.a?nome(j.a):j.la);return`${j.d} × ${op}`}
 
@@ -451,7 +455,7 @@ function renderCart(){
   const row=(p,tag)=>`<div class="cr"><div class="cp" data-t="${p.t}" role="button" tabindex="0">${flag(p.t)}<b>${esc(p.n)}</b><small>${nome(p.t)}</small></div>${tag}</div>`;
   const stat=p=>{const s=stCart(CI,p);return `<span class="cy">${p.y}</span><span class="cv">${p.r}</span><span class="cs ${s}">${s==="S"?"SUSP.":s==="P"?"PEND.":""}</span>`};
   const avisos=editor?[...(PLANERR?["Não foi possível ler a planilha de cartões. Confira se ela está compartilhada como 'Qualquer pessoa com o link' (leitor) e se o link em dados.js está certo."]:[]),...PLANWARN,...PLAN.filter(r=>!todos().some(j=>j.d===r.d&&(j.a===r.t||j.b===r.t))).map(r=>`${r.d} · ${nome(r.t)} · ${r.n}: não há jogo desse time nessa data`)]:[];
-  $("#cart").innerHTML=`${PLANERR&&!editor?'<p class="dica">Os cartões da planilha estão indisponíveis agora.</p>':""}${avisos.length?`<div class="painel">${avisos.slice(0,6).map(esc).join("<br>")}</div>`:""}<div class="regras"><div><i class="cc A"></i><i class="cc A"></i><i class="cc A"></i> <b>Fase de grupos:</b> 3 amarelos = 1 jogo de suspensão${fimGrupos()?" (fase encerrada: esses amarelos zeraram)":""}.</div><div><i class="cc A"></i><i class="cc A"></i> <b>Mata-mata (quartas e semifinal):</b> 2 amarelos = 1 jogo de suspensão. Quem levar o 2º amarelo na semifinal não joga a final.</div><div><i class="cc V"></i> <b>Vermelho:</b> não joga o jogo seguinte (2 amarelos no mesmo jogo = vermelho). Pena maior vale pelos jogos indicados.</div></div>${fimGrupos()&&fs==="g"?'<p class="dica" style="color:#f5c518">Fase de grupos encerrada: aqui é só histórico. O que vale para o próximo jogo está em Mata-mata.</p>':""}
+  $("#cart").innerHTML=`${PLANERR&&!editor?'<p class="dica">Os cartões da planilha estão indisponíveis agora.</p>':""}${avisos.length?`<div class="painel">${avisos.slice(0,6).map(esc).join("<br>")}</div>`:""}<div class="regras"><div><i class="cc A"></i><i class="cc A"></i><i class="cc A"></i> <b>Fase de grupos:</b> 3 amarelos = 1 jogo de suspensão${fimGrupos()?" (fase encerrada: esses amarelos zeraram)":""}.</div><div><i class="cc A"></i><i class="cc A"></i> <b>Mata-mata:</b> 2 amarelos = 1 jogo de suspensão${CFG.amarelosFinal?"":", <b>mas não para a final nem para a disputa do 3º lugar</b>: nesses dois jogos só o vermelho suspende"}.</div><div><i class="cc V"></i> <b>Vermelho:</b> não joga o jogo seguinte (2 amarelos no mesmo jogo = vermelho). Pena maior vale pelos jogos indicados.</div></div>${fimGrupos()&&fs==="g"?'<p class="dica" style="color:#f5c518">Fase de grupos encerrada: aqui é só histórico. O que vale para o próximo jogo está em Mata-mata.</p>':""}
   <div class="chips">${[["g","Fase de grupos"],["m","Mata-mata"]].map(([k,t])=>`<button data-fc="${k}" class="${fs===k?"on":""}">${t}</button>`).join("")}</div>
   ${sus.length?`<h3 class="sec">Suspensos no próximo jogo</h3>${sus.map(s=>row(s,`<span class="cs S" style="flex:1;text-align:right">${esc(proxTxt(CI,s.t)+s.e)}</span>`)+(s.m?`<div class="lg" style="padding:0 0 2px 38px;margin:0;font-size:15px">${esc(s.m)}</div>`:"")+(s.d?`<div class="lg" style="padding:0 0 6px 38px;margin:0;font-size:15px;color:#7ee08f">${esc(s.d)}</div>`:"")).join("")}`:""}
   ${pend.length?`<h3 class="sec">Pendurados (próximo amarelo suspende)</h3>${pend.map(p=>row(p,`<span class="cy">${p.y}</span>`)).join("")}`:""}
@@ -1109,7 +1113,7 @@ async function montarPdfTime(c,semFotos){
   sec(`CARTÕES NO ${faNome}`,vivo?`situação para o próximo jogo${proxT?" · "+proxT:""}`:"seleção eliminada · só histórico","cartoes");
   // regras (curtas e claras)
   const reg=[[["#f5c518","#f5c518","#f5c518"],`FASE DE GRUPOS: 3 amarelos = 1 jogo de suspensão.${fa==="m"?" Fase encerrada: esses amarelos já zeraram.":""}`],
-    [["#f5c518","#f5c518"],`MATA-MATA (quartas e semifinal): 2 amarelos = 1 jogo de suspensão. Quem levar o 2º amarelo na semifinal não joga a final.`],
+    [["#f5c518","#f5c518"],CFG.amarelosFinal?`MATA-MATA: 2 amarelos = 1 jogo de suspensão.`:`MATA-MATA: 2 amarelos = 1 jogo de suspensão, mas NÃO para a final nem para a disputa do 3º lugar: nesses dois jogos só o cartão vermelho suspende.`],
     [["#e5202e"],`VERMELHO: não joga o jogo seguinte (2 amarelos no mesmo jogo = vermelho). Pena maior vale pelo número de jogos indicado.`]];
   const rl=reg.map(([ic,t])=>wrap(t,CW-190,`600 22px ${F}`)),rh=rl.reduce((a,l)=>a+Math.max(36,l.length*26+10),0)+16;need(rh+10);
   rr(x,M,y,CW,rh,12);x.fillStyle="rgba(255,255,255,.8)";x.fill();let ry=y+10;
@@ -1133,7 +1137,7 @@ async function montarPdfTime(c,semFotos){
       const evs=q.ev.filter(isFa),na=evs.filter(e=>e.c==="A").reduce((a,e)=>a+e.n,0),nv=evs.filter(e=>e.c==="V").reduce((a,e)=>a+e.n,0);
       txt(x,q.n.toUpperCase(),X,my-10,{f:`700 26px ${F}`,c:DK,w:236});txt(x,[na?na+" amarelo"+(na>1?"s":""):"",nv?nv+" vermelho"+(nv>1?"s":""):""].filter(Boolean).join(" · "),X,my+16,{f:`600 21px ${F}`,c:CZ,w:236});X+=250;
       chips(col,X,y);X+=cwA;
-      const st=stJ(q),lab=!vivo?"ELIMINADO":st==="S"?"SUSPENSO":st==="P"?"PENDURADO":"LIVRE",sub=!vivo?"seleção fora da Copa":st==="S"?"não joga "+proxT:st==="P"?`${NAt-1} amarelo: mais 1 = suspenso`.replace(String(NAt-1)+" amarelo","1 amarelo"):"pode jogar",cor=lab==="SUSPENSO"?VM:lab==="PENDURADO"?"#a77c00":lab==="LIVRE"?VD:CZ;
+      const st=stJ(q),lab=!vivo?"ELIMINADO":st==="S"?"SUSPENSO":st==="P"?"PENDURADO":"LIVRE",sub=!vivo?"seleção fora da Copa":st==="S"?"não joga "+proxT:st==="P"?"1 amarelo: mais 1 = suspenso":(na>0&&jogoPosQuartas(CI.proxJ[c])?"amarelo não suspende na final":"pode jogar"),cor=lab==="SUSPENSO"?VM:lab==="PENDURADO"?"#a77c00":lab==="LIVRE"?VD:CZ;
       rr(x,X-4,my-34,314,68,12);x.fillStyle=lab==="SUSPENSO"?"rgba(253,227,229,.95)":lab==="PENDURADO"?"rgba(255,243,196,.95)":"rgba(255,255,255,.6)";x.fill();
       stIco(!vivo?"E":st==="S"?"S":st==="P"?"P":"L",X+26,my-1,16);txt(x,lab,X+54,my-14,{f:"26px Anton",c:cor});wrap(sub,250,`600 20px ${F}`).slice(0,2).forEach((l,q2)=>txt(x,l,X+54,my+10+q2*22,{f:`600 20px ${F}`,c:DK}));
       y+=hh;x.fillStyle="#9fb6a7";x.fillRect(M,y,CW,1)});
@@ -1157,7 +1161,7 @@ async function montarPdfTime(c,semFotos){
   if(HP.length){need(140);sec("SUSPENSÕES REGISTRADAS","fica registrado mesmo depois de cumprida","cartoes");
     HP.forEach(r=>{const fe=r.sv.filter(v=>v.feito).length,fora=r.resta>0&&!r.zerada&&CI.prox[r.t]==null,st=r.zerada?"ZERADA":fora?"ELIMINADA":fe>=r.jogos?"CUMPRIDA":fe>0?"EM CURSO":"A CUMPRIR";
       const mot=r.tipo==="V"?(r.seg?"Vermelho (2º amarelo)":"Vermelho"):(limAm(r.orig.k==="m"?"m":"g")+"º amarelo"),
-      tx=`${mot} em ${r.orig.d} × ${nome(r.orig.a===c?r.orig.b:r.orig.a)} (${r.orig.k==="m"?"mata-mata":"fase de grupos"}) · ${r.jogos} jogo${r.jogos>1?"s":""} de pena`+(r.sv.length?" · "+r.sv.map((v,i)=>`${i+1}º ${v.feito?"cumprido":"a cumprir"} ${v.j.d}`).join(" · "):"")+(r.zerada?" · amarelos zeram no mata-mata":"");
+      tx=`${mot} em ${r.orig.d} × ${nome(r.orig.a===c?r.orig.b:r.orig.a)} (${r.orig.k==="m"?"mata-mata":"fase de grupos"}) · ${r.jogos} jogo${r.jogos>1?"s":""} de pena`+(r.sv.length?" · "+r.sv.map((v,i)=>`${i+1}º ${v.feito?"cumprido":"a cumprir"} ${v.j.d}`).join(" · "):"")+(r.zerada?(r.final?" · amarelo não vale para a final/3º lugar":" · amarelos zeram no mata-mata"):"");
       const ls=wrap(tx,CW-420,`600 22px ${F}`),hh=Math.max(52,ls.length*26+18);need(hh+6);rr(x,M,y,CW,hh,10);x.fillStyle="rgba(255,255,255,.78)";x.fill();
       cc(x,M+14,y+hh/2-11,r.tipo==="V"?"#e5202e":"#f5c518");txt(x,r.n.toUpperCase(),M+42,y+hh/2,{f:`700 25px ${F}`,c:DK,w:230});ls.forEach((l,i)=>txt(x,l,M+290,y+hh/2-(ls.length-1)*13+i*26,{f:`600 22px ${F}`,c:DK}));
       rr(x,PW-M-130,y+hh/2-19,120,38,19);x.fillStyle=st==="CUMPRIDA"||st==="ZERADA"||st==="ELIMINADA"?VD:VM;x.fill();txt(x,st,PW-M-70,y+hh/2+1,{f:"20px Anton",c:"#fff",a:"center"});y+=hh+6})}
